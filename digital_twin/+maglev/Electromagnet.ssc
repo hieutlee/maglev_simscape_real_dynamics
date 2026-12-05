@@ -1,0 +1,104 @@
+component Electromagnet
+% Levitation Electromagnet :1.5
+% Iron-core electromagnet acting on a soft-magnetic sphere. The model is
+% derived from a single magnetic co-energy function so that the electrical
+% (back-EMF) and mechanical (force) sides exchange energy consistently:
+%
+%   W'(i, z, r) = 1/2*Linf*i^2 + G(z,r)*phi(i)
+%   G(z, r)     = Km*exp(-r^2/(2*sigR^2)) / (z + z0)
+%   phi(i)      = isat^2*log(cosh(i/isat))      (soft core saturation)
+%
+%   flux linkage  lambda = dW'/di,   v = R(T)*i + d(lambda)/dt
+%   lift force    Fz     = -dW'/dz = G*phi/(z+z0)      (towards the pole)
+%   centring      Fr     = -dW'/dr = G*phi*r/sigR^2    (towards the axis)
+%
+% z is the air gap between the pole face and the top of the ball, r is
+% the radial offset of the ball from the coil axis. Copper resistance
+% follows the winding temperature at thermal port H, and the copper loss
+% i^2*R is delivered to H.
+%
+% Inputs: ball centre position pos = [x;y;z] and velocity vel (world
+% frame), and any other external force Fext on the ball (contacts, air,
+% disturbances). Outputs: Fm, the magnetic force on the ball, and
+% F = Fm + Fext, the total applied force for the multibody ball (world).
+
+% Maglev Teaching Demonstrator digital twin
+
+nodes
+    p = foundation.electrical.electrical; % +:left
+    n = foundation.electrical.electrical; % -:left
+    H = foundation.thermal.thermal;       % H:right
+end
+
+inputs
+    pos = {[0;0;0.19], 'm'};   % pos:left
+    vel = {[0;0;0], 'm/s'};    % vel:left
+    Fext = {[0;0;0], 'N'};     % Fext:left
+end
+
+outputs
+    F = {[0;0;0], 'N'};        % F:right
+    Fm = {[0;0;0], 'N'};       % Fm:right
+    gap = {0.005, 'm'};        % gap:right
+end
+
+parameters
+    R20   = {7.6, 'Ohm'};       % Winding resistance at Tref
+    alpha = {3.93e-3, '1/K'};   % Copper temperature coefficient
+    Tref  = {293.15, 'K'};      % Reference temperature
+    Linf  = {0.23, 'H'};        % Inductance, ball far away
+    Km    = {1.9e-5, 'H*m'};    % Gap coupling constant
+    z0    = {3e-3, 'm'};        % Effective pole offset
+    isat  = {2, 'A'};           % Soft saturation current
+    sigR  = {8e-3, 'm'};        % Radial field decay length
+    zPole = {0.207, 'm'};       % Pole face height (world Z)
+    xAxis = {0, 'm'};           % Coil axis X
+    yAxis = {-0.035, 'm'};      % Coil axis Y
+    Rb    = {6.35e-3, 'm'};     % Ball radius
+end
+
+variables
+    i = {0, 'A'};               % Coil current
+    v = {0, 'V'};               % Terminal voltage
+end
+
+variables (Access=private)
+    Q = {0, 'W'};               % Heat flow into H
+end
+
+branches
+    i : p.i -> n.i;
+    Q : H.Q -> *;
+end
+
+intermediates (Access=private)
+    dx = pos(1) - xAxis;
+    dy = pos(2) - yAxis;
+    r2 = dx^2 + dy^2;
+    zraw = zPole - pos(3) - Rb;
+    zg = if zraw > {0,'m'}, zraw else {0,'m'} end;
+    zgd = if zraw > {0,'m'}, -vel(3) else {0,'m/s'} end;
+    rdot_r = dx*vel(1) + dy*vel(2);          % r*dr/dt
+    gr = exp(-r2/(2*sigR^2));
+    Gc = Km*gr/(zg + z0);
+    x = i/isat;
+    phi = isat^2*log(cosh(x));
+    dphi = isat*tanh(x);
+    ddphi = 1/cosh(x)^2;
+    Rw = R20*(1 + alpha*(H.T - Tref));
+    Fz = Gc*phi/(zg + z0);
+    Fr_over_r = Gc*phi/sigR^2;
+end
+
+equations
+    v == p.v - n.v;
+    v == Rw*i + (Linf + Gc*ddphi)*i.der ...
+         - Gc/(zg + z0)*dphi*zgd ...
+         - Gc/sigR^2*dphi*rdot_r;
+    Fm == [-Fr_over_r*dx; -Fr_over_r*dy; Fz];
+    F == Fm + Fext;
+    gap == zraw;
+    Q == -Rw*i^2;
+end
+
+end

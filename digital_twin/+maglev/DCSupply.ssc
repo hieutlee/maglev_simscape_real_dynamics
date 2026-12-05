@@ -1,0 +1,43 @@
+component DCSupply
+% DC Adapter :1.5
+% Constant-voltage supply with output resistance, constant-current limit
+% (soft foldback) and no ability to sink current: when the load pushes
+% energy back (coil de-energising through the bridge diodes) the output
+% only absorbs leakage, so the bus capacitors charge up. Hardware list E07.
+
+% Maglev Teaching Demonstrator digital twin
+
+nodes
+    p = foundation.electrical.electrical; % +:right
+    n = foundation.electrical.electrical; % -:right
+end
+
+parameters
+    Vset  = {24, 'V'};       % Output voltage set-point
+    Rout  = {0.05, 'Ohm'};   % Output resistance in CV mode
+    Ilim  = {2.7, 'A'};      % Current limit
+    Rcc   = {50, 'Ohm'};     % Slope in CC mode
+    Rsink = {1e5, 'Ohm'};    % Leakage when back-driven
+end
+
+variables
+    i = {0, 'A'};   % Output current (delivered)
+    v = {24, 'V'};  % Output voltage
+end
+
+branches
+    i : n.i -> p.i;
+end
+
+intermediates (Access=private)
+    i1 = (Vset - v)/Rout;
+end
+
+equations
+    v == p.v - n.v;
+    i == if i1 < {0,'A'}, (Vset - v)/Rsink ...
+         elseif i1 <= Ilim, i1 ...
+         else Ilim + (Vset - v - Ilim*Rout)/Rcc end;
+end
+
+end

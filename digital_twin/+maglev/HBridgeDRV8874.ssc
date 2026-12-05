@@ -1,0 +1,89 @@
+component HBridgeDRV8874
+% DRV8874 H-Bridge :1.5
+% Cycle-averaged model of the DRV8874 single H-bridge on the Pololu carrier
+% (hardware list item E04), driven in PH/EN mode with slow-decay (brake)
+% recirculation.
+%
+% DUTY in [-1, 1] is the signed PWM duty (sign = PH). While enabled:
+%   v_out = DUTY_eff*VM - Rds*i_load,  supply current = DUTY_eff*i_load
+% Internal current regulation reduces the duty when |i_load| > Itrip.
+% When nSLEEP < 0.5 (hardware stop) or VM < UVLO the outputs are Hi-Z: the
+% coil current free-wheels through the body diodes back into VM
+% (v_out = -(VM + 2*Vf)*sign(i)), so energy is returned to the supply rail.
+%
+% IPROPI models the real current-mirror behaviour: it only conducts while a
+% high-side FET sources current, i.e. during the drive phase of the PWM
+% period and only when the current flows in the PH direction. Its average
+% is A_IPROPI*R_IPROPI*|i|*|DUTY_eff|, and it reads zero in brake/reverse.
+
+% Maglev Teaching Demonstrator digital twin
+
+nodes
+    VM   = foundation.electrical.electrical; % VM:left
+    GND  = foundation.electrical.electrical; % GND:left
+    OUT1 = foundation.electrical.electrical; % OUT1:right
+    OUT2 = foundation.electrical.electrical; % OUT2:right
+end
+
+inputs
+    u  = {0, '1'};    % DUTY:left
+    en = {0, '1'};    % nSLEEP:left
+end
+
+outputs
+    vprop = {0, 'V'}; % IPROPI:right
+    act   = {0, '1'}; % ACTIVE:right
+end
+
+parameters
+    Rds    = {0.20, 'Ohm'};   % HS + LS on-resistance
+    Vf     = {0.80, 'V'};     % Body diode forward voltage
+    Itrip  = {2.1, 'A'};      % Current regulation threshold
+    dItrip = {0.05, 'A'};     % Regulation transition width
+    Aprop  = {450e-6, '1'};   % IPROPI mirror gain (A/A)
+    Rprop  = {2490, 'Ohm'};   % IPROPI resistor on the carrier
+    Vlogic = {3.3, 'V'};      % IPROPI clamp (logic rail)
+    Iq     = {3e-3, 'A'};     % Quiescent supply current
+    Vuvlo  = {4.3, 'V'};      % Undervoltage lockout
+    iEps   = {5e-3, 'A'};     % Diode conduction smoothing current
+end
+
+variables
+    iL = {0, 'A'};      % Load current, OUT1 -> load -> OUT2
+    is = {0, 'A'};      % Supply current into VM
+    vo = {0, 'V'};      % OUT1 - OUT2
+end
+
+branches
+    iL : OUT2.i -> OUT1.i;
+    is : VM.i -> GND.i;
+end
+
+intermediates (Access=private)
+    vbus = VM.v - GND.v;
+    us = if u > 1, 1 elseif u < -1, -1 else u end;
+    aI = abs(iL);
+    same = us*iL >= {0,'A'};
+    over = aI - Itrip;
+    red = if same && over > {0,'A'}, (if over < dItrip, 1 - over/dItrip else 0 end) else 1 end;
+    ueff = us*red;
+    on = en > 0.5 && vbus > Vuvlo;
+    vp = Aprop*Rprop*aI*abs(ueff);
+end
+
+equations
+    vo == OUT1.v - OUT2.v;
+    if on
+        vo == ueff*vbus - Rds*iL;
+        is == ueff*iL + Iq;
+        vprop == if same, (if vp < Vlogic, vp else Vlogic end) else {0,'V'} end;
+        act == 1;
+    else
+        vo == -(vbus + 2*Vf)*tanh(iL/iEps) - Rds*iL;
+        is == -abs(iL) + {1e-6,'A'};
+        vprop == {0,'V'};
+        act == 0;
+    end
+end
+
+end

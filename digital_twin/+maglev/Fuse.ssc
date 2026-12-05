@@ -1,0 +1,58 @@
+component Fuse
+% Slow-Blow Fuse :1.5
+% Slow-blow cartridge fuse with thermal memory. The melting integral
+%   dE/dt = i^2 - E/tau
+% reproduces the adiabatic I^2t rating for short overloads (E ~ i^2*t)
+% and a finite steady-state melting current sqrt(I2t/tau) for long ones.
+% When E reaches I2t the fuse opens permanently (latched event).
+
+% Maglev Teaching Demonstrator digital twin
+
+nodes
+    p = foundation.electrical.electrical; % +:left
+    n = foundation.electrical.electrical; % -:right
+end
+
+outputs
+    blownOut = {0, '1'};   % BLOWN:right
+end
+
+parameters
+    Rcold = {0.035, 'Ohm'};   % Cold resistance
+    I2t   = {25, 'A^2*s'};    % Melting integral
+    tau   = {1.4, 's'};       % Thermal memory time constant
+    Ropen = {1e7, 'Ohm'};     % Resistance once blown
+end
+
+variables
+    i = {0, 'A'};
+    v = {0, 'V'};
+    E = {0, 'A^2*s'};         % Melting energy state
+end
+
+variables (Event=true)
+    blown = {0, '1'};
+end
+
+branches
+    i : p.i -> n.i;
+end
+
+events
+    when edge(E > I2t)
+        blown = 1;
+    end
+end
+
+equations
+    v == p.v - n.v;
+    E.der == i^2 - E/tau;
+    if blown > 0.5
+        v == Ropen*i;
+    else
+        v == Rcold*i;
+    end
+    blownOut == blown;
+end
+
+end
