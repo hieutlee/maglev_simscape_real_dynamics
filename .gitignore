@@ -6,3 +6,6 @@ slprj/
 *.mexw64
 sscprj/
 codegen/
+
+# Teaching-team tools (image renders, release builder): kept out of the repo
+tools/

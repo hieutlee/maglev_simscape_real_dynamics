@@ -1,4 +1,23 @@
-# How to use the dynamics and simulator functions
+# Maglev Teaching Demonstrator: real dynamics and digital twin
+
+<p align="center">
+  <img src="docs/images/rig_levitation.gif" width="760" alt="The digital twin: the start-up piston drops away and the steel ball levitates under the electromagnet">
+</p>
+
+Design a controller that levitates a 12.7 mm steel ball under an electromagnet, then test it on two simulators: a fast nonlinear model of the "real" plant, and a high-fidelity Simulink / Simscape digital twin of the Maglev Teaching Demonstrator rig (magnet with core saturation, 3D ball motion and contacts, optical gap sensor, 12-bit ADC, H-bridge on a 24 V supply, 10 kHz NUCLEO control loop, coil heating). Your student ID gives you your own version of the plant.
+
+<table>
+  <tr>
+    <td><img src="docs/images/rig_hero.png" alt="The digital twin of the rig, ball levitating"></td>
+    <td><img src="docs/images/rig_closeup.png" alt="Close-up: the ball floating below the pole face, the optical sensor and the gap ruler"></td>
+  </tr>
+  <tr>
+    <td align="center">The digital twin of the rig</td>
+    <td align="center">The ball, the optical gap sensor and the ruler</td>
+  </tr>
+</table>
+
+## How to use the dynamics and simulator functions
 
 The majority of your task is to implement the control_law_handle function, which will be used to compute the control input u(kT) at each sampling time kT. The control law is used by the System_Simulator function (fast, MATLAB only) and by the Twin_Simulator function (the full digital twin of the rig). Start from the template `MaglevScript.m`: the model is set up for you. Your work has two parts:
 
@@ -38,7 +57,36 @@ The protected `.p` files are what you run; the `_org.m` files with the same name
 
 For a student release, remove `solution/` and every `*_org.m` file; keep the `.p` files.
 
-Easter egg: `digital_twin/maglev_digital_twin_easter_egg.slx` is the same twin plus a hidden maglev line far below the rig. `Twin_Simulator(..., 'model', 'maglev_digital_twin_easter_egg')` runs it; the only clue is a comment under the `Twin_Simulator` call in `MaglevScript.m`. Results are identical to the standard twin, which stays the default.
+### What the solution achieves (student ID 10383786)
+
+Tier 1: LQR leaves a small steady error from the model mismatch; integral action (LQI) removes it.
+
+![LQR vs LQI on System_Simulator](docs/images/results_tier1.png)
+
+Tier 2: on the digital twin the LQI controller holds the ball 0.6 µm from the set-point. The optical sensor also picks up 100 Hz room-light flicker; the notch filter stops the controller chasing it (coil-voltage ripple 3.58 → 0.38 V rms).
+
+![LQI on the digital twin, without and with the 100 Hz notch](docs/images/results_twin.png)
+
+### Easter egg: the hidden maglev line
+
+`digital_twin/maglev_digital_twin_easter_egg.slx` is the same twin plus a hidden maglev line far below the rig. `Twin_Simulator(..., 'model', 'maglev_digital_twin_easter_egg')` runs it; the only clue is a comment under the `Twin_Simulator` call in `MaglevScript.m`. Results are identical to the standard twin, which stays the default. Students who find it zoom out (or press **Fit**) in the 3D window: a three-car maglev train loops around an icy mountain, through a tunnel, and stops at a station whose sign carries a message to them; its back has a QR code to the author's LinkedIn. The train runs on its own fixed-step solver, so it adds only about 6% to a twin run.
+
+<p align="center">
+  <img src="docs/images/egg_train.gif" width="760" alt="The hidden maglev line: the train loops around the icy mountain">
+</p>
+
+<table>
+  <tr>
+    <td><img src="docs/images/egg_line.png" alt="The whole line: mountain, tunnel, station"></td>
+    <td><img src="docs/images/egg_station.png" alt="The train stopped at the station, under the sign"></td>
+    <td><img src="docs/images/egg_sign_back.png" alt="The back of the sign: a LinkedIn QR code"></td>
+  </tr>
+  <tr>
+    <td align="center">The line, the icy mountain and the tunnel</td>
+    <td align="center">The station and its sign</td>
+    <td align="center">The back of the sign</td>
+  </tr>
+</table>
 
 ## System_Simulator
 System_Simulator - Simulates a continuous-time system under discrete, ZOH control.
