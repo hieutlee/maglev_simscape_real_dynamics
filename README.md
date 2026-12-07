@@ -1,6 +1,6 @@
 # How to use the dynamics and simulator functions
 
-The majority of your task is to implement the control_law_handle function, which will be used to compute the control input u(kT) at each sampling time kT. The control law is used by the System_Simulator function (fast, MATLAB only) and by the Twin_Simulator function (the full digital twin of the rig). Refer to the example in `MaglevScript.m`.
+The majority of your task is to implement the control_law_handle function, which will be used to compute the control input u(kT) at each sampling time kT. The control law is used by the System_Simulator function (fast, MATLAB only) and by the Twin_Simulator function (the full digital twin of the rig). Start from the template `MaglevScript.m`: the model is set up for you, and the controller is yours to build in `createObserverController.m`. As given, the template controller outputs u = 0, so the ball is not held until you design one.
 
 The same controller handle runs on both:
 
@@ -15,13 +15,23 @@ The protected `.p` files are what you run; the `_org.m` files with the same name
 
 | File | Who | What |
 |---|---|---|
-| `MaglevScript.m` | you | Worked example: model, equilibrium, linearisation, LQR, observer, both tiers |
-| `createObserverController.m` | you | Builds the controller handle (observer + state feedback). Most of your work goes here |
+| `MaglevScript.m` | you | Template: parameters, equilibrium, linearisation and discretisation are given; design Kd and Ld (TODO), then run both tiers |
+| `createObserverController.m` | you | Template of your controller handle u = Controller(t, y). Returns u = 0 until you fill it in. Most of your work goes here |
 | `System_Simulator.p` / `_org.m` | given | Discrete ZOH control of a continuous system (Tier 1) |
 | `Maglev_Dynamics.p` / `_org.m` | given | The "real" maglev dynamics with your student ID variations |
 | `Twin_Simulator.p` / `_org.m` | given | Runs your controller handle on the digital twin (Tier 2) |
 | `Maglev_Variation.p` / `_org.m` | given | How the student ID changes the plant (used by both tiers) |
 | `digital_twin/` | given | The Simulink / Simscape model of the rig |
+
+## For the teaching team only (do not hand out)
+
+| Path | What |
+|---|---|
+| `solution/MaglevScript_Solution.m` | Working solution of the template: LQR + Luenberger observer, run on both tiers |
+| `solution/createObserverController_Solution.m` | The working controller handle used by the solution |
+| `*_org.m` | Open-source versions of the protected `.p` files (they reveal the hidden plant and variations) |
+
+For a student release, remove `solution/` and every `*_org.m` file; keep the `.p` files.
 
 ## System_Simulator
 System_Simulator - Simulates a continuous-time system under discrete, ZOH control.

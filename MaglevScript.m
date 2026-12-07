@@ -1,7 +1,7 @@
 clear all; close all;
 
 %% You MUST define those variables such that the protected model works
-student_ID = 10383786;
+student_ID = 10383786;      % TODO: your student ID
 
 %% Parameters (simplified design model)
 % The "real" plant (Maglev_Dynamics, Twin_Simulator) is more detailed than
@@ -42,7 +42,7 @@ Maglev_Linearised = ss(Ae, Be, Ce, De);
 eig(Ae)     % one positive pole: the open loop is unstable
 
 %% Open-loop simulation - Initial Conditions
-Ts = 1e-4; % Sampling Time [s] (the NUCLEO-G474RE runs the loop at 10 kHz)
+Ts = 1e-4; % Sampling Time [s] (the NUCLEO-G474RE runs the loop at 10 kHz; the twin calls your controller at this rate)
 t = 0:Ts:0.08;
 ut = zeros(size(t));
 x0 = [0.1e-3; 0; 0] + x_bar;    % ball released 0.1 mm below the equilibrium
@@ -50,17 +50,12 @@ delta_x0 = x0 - x_bar;
 
 % Linearised System
 ylin = lsim(Maglev_Linearised, ut, t, delta_x0) + x_bar(1); % + x_bar(1) to recover the absolute gap
-f1 = figure(1);clf;
-plot(t, 1e3*ylin, 'r')
-legend('Linear')
-xlabel('Time (seconds)')
-ylabel('Air gap (mm)')
 
 % Nonlinear System ("real" plant, personalised by your student ID)
 F_input = @(t, x) u_bar;
 [t, x] = ode45(@(t, x) Maglev_Dynamics(t, x, F_input, student_ID), t, x0);
 y = x(:,1);
-f2 = figure(2);clf;
+f1 = figure(1);clf;
 plot(t, 1e3*y, 'b', t, 1e3*ylin, 'c') % plotting linearised system for comparison
 xlabel('Time (seconds)')
 ylabel('Air gap (mm)')
@@ -76,120 +71,49 @@ G = sysD.A; H = sysD.B; C = sysD.C; D = sysD.D;
 Ctrb = ctrb(G,H);
 rank(Ctrb)
 
-% LQR (Bryson's rule: 0.25 mm, 0.08 m/s, 1.5 A, 6 V are "equally bad")
-Q = diag([1/(0.25e-3)^2, 1/0.08^2, 1/1.5^2]);
-Rw = 1/6^2;
-Kd = dlqr(G, H, Q, Rw);
-
-% Linearised Closed-loop System
-t = 0:Ts:0.3;
-ut = zeros(size(t));
-x0 = [1e-3; 0; 0] + x_bar;      % ball released 1 mm below the equilibrium
-delta_x0 = x0 - x_bar;
-Maglev_Linearised_ClosedLoop = ss(G-H*Kd, 0*H, eye(3), zeros(3,1), Ts); % 0*H to retain size of H
-xlinCL = lsim(Maglev_Linearised_ClosedLoop, ut, t, delta_x0);
-ylinCL = C*xlinCL' + x_bar(1);
-ulinCL = -Kd*xlinCL' + u_bar;
-
-f3 = figure(3);clf;
-subplot(211); plot(t, 1e3*ylinCL, 'c'); ylabel('Air gap (mm)')
-title('Linearised Model Simulation (state-feedback control)')
-subplot(212); stairs(t, ulinCL, 'm'); ylabel('Coil voltage (V)'); xlabel('Time (seconds)')
-
-% Nonlinear Closed-loop System
-Controller = @(t, x) -Kd*(x-x_bar) + u_bar;
-[t_cl, x_cl, u_cl] = System_Simulator(@Maglev_Dynamics, x0, t, Controller, Ts, student_ID, @(t,x)x);
-% By adding @(t,x)x as the last parameter, you allow the controller to
-% access x directly, the Simulator also outputs x instead of y
-
-y_cl = x_cl(:,1);
-f4 = figure(4);clf;
-subplot(211)
-plot(t_cl, 1e3*y_cl, 'b'); hold on
-plot(t, 1e3*ylinCL, 'c--'); hold off
-ylabel('Air gap (mm)')
-title('Nonlinear Simulation (state-feedback control)')
-legend(["NL Position", "L Position"])
-subplot(212)
-stairs(t_cl, u_cl, 'r'); hold on
-stairs(t, ulinCL, 'm--'); hold off
-xlabel('Time (seconds)'); ylabel('Coil voltage (V)')
-legend(["NL Control", "L Control"])
-
-%% Output-feedback Control
-[t_cl, y_cl, u_cl] = System_Simulator(@Maglev_Dynamics, x0, t, Controller, Ts, student_ID);
-% Without @(t,x)x the Simulator only gives the controller the measured
-% output y (the noisy air gap). The full-state controller u = -Kd*(x - x_bar)
-% then uses the wrong signal and the ball is lost: an observer is needed.
-
-f5 = figure(5);clf;
-subplot(211)
-plot(t_cl, 1e3*y_cl, 'b', t, 1e3*ylinCL, 'c') % plotting linearised system for comparison
-xlabel('Time (seconds)')
-ylabel('Air gap (mm)')
-title('Output feedback with the state-feedback law (fails)')
-legend('Nonlinear', 'Linear')
-subplot(212)
-stairs(t_cl, u_cl, 'r'); hold on
-stairs(t, ulinCL, 'm')
-legend(["NL Control", "L Control"])
-hold off
+% TODO: design the state-feedback gain Kd (1x3), e.g. with dlqr or place.
+Kd = zeros(1, 3);
 
 %% Observer Design
 % Observability Check
 Obsv = obsv(G,C);
 rank(Obsv)
-% Observer poles: 2x faster than the state-feedback closed loop. Faster
-% observers trust the noisy sensor more and make the coil voltage chatter.
-p_cl = log(eig(G - H*Kd))/Ts;           % closed-loop poles in continuous time
-Ld = place(G', C', exp(2*p_cl*Ts))';
 
-%% Combine Controller + Observer
-x_hat0 = [0; 0; 0];                     % initial estimate of delta x (the ball is not seen yet)
-delta_x_hat0 = x_hat0;
+% TODO: design the observer gain Ld (3x1), e.g. with place or a Kalman filter.
+Ld = zeros(3, 1);
+
+%% Combine Controller + Observer (Tier 1: System_Simulator)
+t = 0:Ts:0.3;
+x0 = [1e-3; 0; 0] + x_bar;      % ball released 1 mm below the equilibrium
+x_hat0 = [0; 0; 0];             % initial estimate of delta x
 Controller = createObserverController(G, H, C, D, Ld, Kd, x_hat0, x_bar, u_bar); % Most of your work will be on modifying this function!
 [t_sim, y_sim, u_sim] = System_Simulator(@Maglev_Dynamics, x0, t, Controller, Ts, student_ID);
 
-% Simulate Linearised Model with Observer
-LinControllerObserverDynMatrix = [G-H*Kd H*Kd; zeros(3,3) G - Ld*C];
-Maglev_Linearised_ClosedLoop_Obsv = ss(LinControllerObserverDynMatrix, zeros(6,1), eye(6), zeros(6,1), Ts);
-xlinCLobsv = lsim(Maglev_Linearised_ClosedLoop_Obsv, ut, t, [delta_x0; delta_x0-delta_x_hat0]);
-ylinCLobsv = C*xlinCLobsv(:,1:3)' + x_bar(1);
-ulinCLobsv = -Kd*(xlinCLobsv(:,1:3) - xlinCLobsv(:,4:6))' + u_bar;
-
-f6 = figure(6);clf;
+f2 = figure(2);clf;
 subplot(211)
 plot(t_sim, 1e3*y_sim, 'b'); hold on
-plot(t, 1e3*ylinCLobsv, 'c'); hold off
+yline(1e3*x_bar(1), 'k--'); hold off
 ylabel('Air gap (mm)')
-title('Observer-based output feedback')
-legend(["NL Position (measured)", "L Position"])
-
+title('Tier 1: your controller on System\_Simulator')
+legend(["Measured gap", "Equilibrium x\_bar(1)"])
 subplot(212)
-stairs(t_sim, u_sim, 'r'); hold on
-stairs(t, ulinCLobsv, 'm')
+stairs(t_sim, u_sim, 'r')
 xlabel('Time (seconds)'); ylabel('Coil voltage (V)')
-legend({"NL Control", "L Control"})
-hold off
 
-%% Digital Twin (the full rig)
+%% Digital Twin (Tier 2: the full rig)
 % The same controller handle on the Simulink / Simscape digital twin. The
 % piston holds the ball at x_bar(1) when the controller starts and drops away
-% at t = 0.6 s. Set S.visual in digital_twin/startup_maglev.m to watch it in
-% 3D (slower), or pass 'visual', false.
-Controller = createObserverController(G, H, C, D, Ld, Kd, [0; 0; 0], x_bar, u_bar);
-[t_twin, y_twin, u_twin] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1));
+% at t = 0.6 s. Watch it in 3D with 'visual', true (slower).
+Controller = createObserverController(G, H, C, D, Ld, Kd, x_hat0, x_bar, u_bar);
+[t_twin, y_twin, u_twin] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1), 'visual', false);
 
-f7 = figure(7);clf;
+f3 = figure(3);clf;
 subplot(211)
 plot(t_twin, 1e3*y_twin, 'b'); hold on
 yline(1e3*x_bar(1), 'k--'); xline(0.6, 'k:', 'piston drops away'); hold off
 ylabel('Air gap (mm)')
-title('Digital twin: observer-based output feedback')
+title('Tier 2: your controller on the digital twin')
 legend(["Measured gap", "Equilibrium x\_bar(1)"])
 subplot(212)
 stairs(t_twin, u_twin, 'r')
 xlabel('Time (seconds)'); ylabel('Coil voltage (V)')
-% Without integral action the gap settles a little away from x_bar(1): the
-% real plant (and your personalised disturbance) differs from the design
-% model. Add integral action in createObserverController to remove it.

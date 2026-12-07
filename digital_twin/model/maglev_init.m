@@ -10,7 +10,7 @@ function maglev_init(varargin)
 %     EXP      experiment timeline (reference, support, stop, tap)
 
 P = maglev_params();
-opts = struct('controller','template','student_ID',0);
+opts = struct('controller','handle','student_ID',0);
 for k = 1:2:numel(varargin), opts.(varargin{k}) = varargin{k+1}; end
 
 % ---------------- personalisation from the student ID (see Maglev_Variation)
@@ -48,17 +48,9 @@ OP.Iph = O.Iph; OP.Tpc = O.Tpc; OP.Idark = O.Idark; OP.Iamb = O.Iamb;
 OP.Iflick = O.Iflick; OP.Rf = O.Rf; OP.Vsat = O.Vsat;
 OP.wTIA = 2*pi*O.fTIA; OP.wAA = 2*pi*O.fAA; OP.vnoise = O.vnoise;
 
-% ---------------- controller
-CTRL = maglev_controller_design(P, OP);
-% gains handed over from design notebooks (see controller_gains_template.m)
-CTRL.solution = loadGains(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'controllers', 'solution_gains.mat'));
-CTRL.student  = loadGains(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'controllers', 'student_gains.mat'));
-switch lower(opts.controller)
-    case 'student', CTRL_SEL = 2;
-    case {'lqi', 'solution'}, CTRL_SEL = 4;       % Solutions_up_to_LQI.mlx design (LQI + EKF)
-    case 'handle',  CTRL_SEL = 5;                 % student's handle u = g(t, y) (Twin_Simulator)
-    otherwise,      CTRL_SEL = 1;
-end
+% ---------------- controller board (the control law comes from Twin_Simulator)
+CTRL = maglev_board_constants(P, OP);
+CTRL_SEL = 1;
 
 % ---------------- experiment timeline
 E = P.exp;
@@ -112,26 +104,3 @@ assignin('base','CTRL',CTRL); assignin('base','CTRL_SEL',CTRL_SEL);
 assignin('base','EXP',EXP); assignin('base','INIT',INIT);
 end
 
-function G = loadGains(f)
-% Load a notebook gains file into the fixed layout of controller_gains_template.
-G = controller_gains_template();
-if exist(f, 'file')
-    S = load(f);
-    if isfield(S, 'gains'), S = S.gains; end
-    fn = fieldnames(G);
-    for k = 1:numel(fn)
-        if ~isfield(S, fn{k}), continue; end
-        if strcmp(fn{k}, 'p')                   % model constants: keep the template's fields
-            pn = fieldnames(G.p);
-            if ~all(isfield(S.p, pn))
-                warning('maglev:gains', '%s has old model constants: rerun its notebook.', f);
-                return
-            end
-            for j = 1:numel(pn), G.p.(pn{j}) = S.p.(pn{j}); end
-        else
-            G.(fn{k}) = S.(fn{k});
-        end
-    end
-    G.valid = true;
-end
-end

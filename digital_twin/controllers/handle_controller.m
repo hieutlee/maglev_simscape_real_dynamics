@@ -36,10 +36,14 @@ end
 % ---------------- 2-3. student's control law, supply limit
 if mode == 1
     u = twin_controller_call('call', y);
-    uMax = 0.98*vb;
-    u = min(max(u, -uMax), uMax);
-    duty = u/vb;
-    en = 1;
+    if isnan(u)                             % no controller handed in: driver off
+        u = 0;
+    else
+        uMax = 0.98*vb;
+        u = min(max(u, -uMax), uMax);
+        duty = u/vb;
+        en = 1;
+    end
 end
 dbg = [y; u; vb; 0; Tw - 273.15; mode; 0];
 end

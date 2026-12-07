@@ -5,7 +5,7 @@ function P = maglev_params()
 %   All values are SI unless the field name ends in _mm. Items that the
 %   hardware list marks "Provisional" or "Selection pending" are flagged with
 %   [PROVISIONAL] and must be replaced with measured data once the part is
-%   chosen (see tools/fit_electromagnet.m and tools/fit_optical_sensor.m).
+%   chosen (fitting tools: tools/fit_electromagnet.m and tools/fit_optical_sensor.m in the maglev_simscape repo).
 %
 %   World frame: origin at the centre of the top face of the base plate,
 %   +Z up, +Y towards the back of the rig, +X to the right (student view).
@@ -69,7 +69,7 @@ P.axisXY = [G.axisX G.axisY]*1e-3;           % levitation axis in world [m]
 % Design-intent coil "EM-1400": 1400 turns of 0.71 mm (AWG 21.5) grade-2
 % enamelled copper on a 19 mm low-carbon-steel core, 50 mm winding length.
 % The magnetic constants below are design estimates. Replace them with
-% values fitted to measured force-gap-current data (tools/fit_electromagnet.m).
+% values fitted to measured force-gap-current data (tools/fit_electromagnet.m in the maglev_simscape repo).
 C.N       = 1400;
 C.dWire   = 0.71e-3;
 C.rMean   = (G.windRi + G.windRo)/2*1e-3;

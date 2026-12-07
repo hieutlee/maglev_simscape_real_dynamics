@@ -3,17 +3,16 @@ function S = startup_maglev()
 %   return the user settings below.
 %
 %   Edit the SETTINGS block to choose how the twin is shown. They apply to
-%   both run_maglev and pressing Run in Simulink. Arguments passed to
-%   run_maglev, e.g. run_maglev('visual', false), override them for that run.
+%   Twin_Simulator and to pressing Run in Simulink. Twin_Simulator(...,
+%   'visual', false) overrides S.visual for one run.
 
 %% ============================== SETTINGS ===============================
 S.visual = true;    % true  = Multibody Explorer 3D window
-S.plot   = true;    % true  = results dashboard after run_maglev
 S.scene  = false;   % true  = lab room, props and camera frames around the rig
                     %         in Multibody Explorer (for showcase captures)
 %% =======================================================================
 
 root = fileparts(mfilename('fullpath'));
-addpath(root, fullfile(root,'params'), fullfile(root,'geometry'), fullfile(root,'geometry','stl'), ...
-    fullfile(root,'model'), fullfile(root,'controllers'), fullfile(root,'tools'));
+addpath(root, fullfile(root,'params'), fullfile(root,'geometry','stl'), ...
+    fullfile(root,'model'), fullfile(root,'controllers'));
 end

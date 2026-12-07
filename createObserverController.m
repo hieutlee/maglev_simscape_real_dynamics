@@ -1,25 +1,30 @@
 function controller_handle = createObserverController(Ad, Bd, Cd, Dd, L, K, x_hat0, x_bar, u_bar)
-%createObserverController Output-feedback controller: discrete observer + state feedback.
+%createObserverController Builds YOUR controller: u = Controller(t, y).
 %
 %   Controller = createObserverController(Ad, Bd, Cd, Dd, L, K, x_hat0, x_bar, u_bar)
 %
-%   Returns a handle u = Controller(t, y) for System_Simulator and
-%   Twin_Simulator. The observer works on deviations from the equilibrium
-%   (delta x = x - x_bar, delta u = u - u_bar, delta y = y - y_bar):
+%   The handle it returns is what System_Simulator (Tier 1) and
+%   Twin_Simulator (Tier 2) call once per sample:
 %
-%       delta u(k)     = -K x_hat(k)            (u limited to the +-23.5 V supply)
-%       x_hat(k+1)     = Ad x_hat(k) + Bd delta u(k) + L (delta y(k) - Cd x_hat(k) - Dd delta u(k))
+%       u = Controller(t, y)
+%           t : time [s] (0, Ts, 2 Ts, ...; t = 0 at the start of every simulation)
+%           y : measured air gap [m] (only the gap is measured, with noise)
+%           u : coil voltage [V] (the H-bridge limits it to +-23.5 V)
 %
-%   x_hat0 is the initial estimate of delta x. The estimate is reset to
-%   x_hat0 whenever the handle is called with t = 0 (start of a simulation).
+%   TEMPLATE: as given, it returns u = 0, so the ball is NOT held. Your job
+%   is to fill in updateAndControl below, for example:
+%       1. estimate the full state from y with an observer (gain L)
+%       2. compute the control from the estimate (gain K), around u_bar
+%       3. update the observer for the next sample with the u you applied
+%   and then improve it (integral action, a Kalman filter, ...).
 %
-%   Most of your work will be on modifying this function! (e.g. integral
-%   action, an extended Kalman filter, reference tracking)
+%   Variables you create here (like x_hat below) are kept between calls of
+%   the handle, so they can hold the observer state. Reset them when
+%   t == 0, so every simulation starts fresh.
 
-    x_bar = x_bar(:);           % Ensure column
+    x_bar = x_bar(:);           % Equilibrium state (column)
     y_bar = Cd*x_bar;           % Equilibrium output (the air gap)
-    x_hat = x_hat0(:);          % Observer state (kept inside this handle)
-    u_max = 0.98*24;            % the H-bridge cannot give more than the 24 V supply
+    x_hat = x_hat0(:);          % Observer state, kept inside this handle
 
     controller_handle = @updateAndControl;   % Return handle to nested function
 
@@ -27,13 +32,10 @@ function controller_handle = createObserverController(Ad, Bd, Cd, Dd, L, K, x_ha
         if t_sample == 0
             x_hat = x_hat0(:);  % New simulation: reset the estimate
         end
-        % 1. Control from the current estimate, limited to the supply
-        u_new = u_bar - K*x_hat;
-        u_new = min(max(u_new, -u_max), u_max);
-        delta_u = u_new - u_bar;            % what is really applied (for the observer)
 
-        % 2. Observer update for the next sample (predictor form)
-        delta_y = y_measured - y_bar;
-        x_hat = Ad*x_hat + Bd*delta_u + L*(delta_y - Cd*x_hat - Dd*delta_u);
+        % ------------------------------------------------------------------
+        % TODO: your controller here.
+        % ------------------------------------------------------------------
+        u_new = 0;
     end
 end
