@@ -38,7 +38,7 @@ The protected `.p` files are what you run; the `_org.m` files with the same name
 
 For a student release, remove `solution/` and every `*_org.m` file; keep the `.p` files.
 
-Easter egg (ships to students on purpose): `digital_twin/maglev_digital_twin_easter_egg.slx` is the same twin plus a hidden maglev line far below the rig. `Twin_Simulator(..., 'model', 'maglev_digital_twin_easter_egg')` runs it; the only clue is a comment under the `Twin_Simulator` call in `MaglevScript.m`. Results are identical to the standard twin, which stays the default.
+Easter egg: `digital_twin/maglev_digital_twin_easter_egg.slx` is the same twin plus a hidden maglev line far below the rig. `Twin_Simulator(..., 'model', 'maglev_digital_twin_easter_egg')` runs it; the only clue is a comment under the `Twin_Simulator` call in `MaglevScript.m`. Results are identical to the standard twin, which stays the default.
 
 ## System_Simulator
 System_Simulator - Simulates a continuous-time system under discrete, ZOH control.
