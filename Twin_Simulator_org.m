@@ -78,6 +78,13 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
     twin_controller_call('set', {control_law_handle, Ts});
     cleanupH = onCleanup(@() twin_controller_call('clear'));
     mdl = 'maglev_digital_twin';
+    % Simulink build files (slprj, .slxc) go to a temporary folder, not into
+    % your working folder
+    cacheDir = fullfile(tempdir, 'maglev_twin_cache');
+    if ~exist(cacheDir, 'dir'), mkdir(cacheDir); end
+    oldCfg = Simulink.fileGenControl('getConfig');
+    Simulink.fileGenControl('set', 'CacheFolder', cacheDir, 'CodeGenFolder', cacheDir);
+    cleanupC = onCleanup(@() Simulink.fileGenControl('setConfig', 'config', oldCfg));
     wasDirty = bdIsLoaded(mdl) && strcmp(get_param(mdl, 'Dirty'), 'on');
     out = run_maglev('controller', 'handle', 'student_ID', student_ID, 'Tsim', o.Tsim, ...
         'refGap', o.refGap, 'tapForce', [0 0 0], 'catchAtEnd', false, 'plot', false, ...

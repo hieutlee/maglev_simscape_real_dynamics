@@ -1,5 +1,6 @@
 %% SOLUTION - do not hand out to students
-% Worked solution of MaglevScript.m: LQR state feedback + Luenberger observer,
+% Worked solution of MaglevScript.m: LQR, then LQI (integral action) with a
+% Luenberger observer,
 % tested on System_Simulator (Tier 1) and Twin_Simulator (Tier 2).
 clear all; close all;
 addpath(fileparts(fileparts(mfilename('fullpath'))));   % simulators in the folder above
@@ -148,11 +149,12 @@ rank(Obsv)
 p_cl = log(eig(G - H*Kd))/Ts;           % closed-loop poles in continuous time
 Ld = place(G', C', exp(2*p_cl*Ts))';
 
-%% Combine Controller + Observer
+%% Combine Controller + Observer (LQR)
 x_hat0 = [0; 0; 0];                     % initial estimate of delta x (the ball is not seen yet)
 delta_x_hat0 = x_hat0;
 Controller = createObserverController_Solution(G, H, C, D, Ld, Kd, x_hat0, x_bar, u_bar);
 [t_sim, y_sim, u_sim] = System_Simulator(@Maglev_Dynamics, x0, t, Controller, Ts, student_ID);
+y_sim_lqr = y_sim;                      % kept for the LQR vs LQI comparison
 
 % Simulate Linearised Model with Observer
 LinControllerObserverDynMatrix = [G-H*Kd H*Kd; zeros(3,3) G - Ld*C];
@@ -176,24 +178,68 @@ xlabel('Time (seconds)'); ylabel('Coil voltage (V)')
 legend({"NL Control", "L Control"})
 hold off
 
-%% Digital Twin (the full rig)
-% The same controller handle on the Simulink / Simscape digital twin. The
-% piston holds the ball at x_bar(1) when the controller starts and drops away
-% at t = 0.6 s. Set S.visual in digital_twin/startup_maglev.m to watch it in
-% 3D (slower), or pass 'visual', false.
-Controller = createObserverController_Solution(G, H, C, D, Ld, Kd, [0; 0; 0], x_bar, u_bar);
-[t_twin, y_twin, u_twin] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1));
+%% Optimal Controller and Integral Action (LQI)
+% The real plant differs from the design model (core saturation, back-EMF,
+% and the student-ID variations: mass, coil resistance, a disturbance force),
+% so u_bar is not exactly the voltage that holds the ball and the LQR above
+% settles a little away from x_bar(1). Integrating the gap error removes it.
+%
+% Augmented state z = [delta x; q], with q(k+1) = q(k) + (r - y(k)):
+Gz = [G zeros(3,1);
+      -C 1];
+Hz = [H; 0];
+Qz = diag([1/(0.25e-3)^2, 1/0.08^2, 1/1.5^2, (Ts/(0.25e-3*0.15))^2]);  % penalize state + integral error
+Kz = dlqr(Gz, Hz, Qz, Rw);      % full gain: Kz = [Kd Ki]
+Kd_lqi = Kz(1:3);
+Ki = Kz(4);
+max(abs(eig(Gz - Hz*Kz)))       % < 1: stable
+
+%% Combine Controller + Observer (LQI), and compare with LQR
+% Longer run, so the steady-state error and the slow disturbance are visible.
+t = 0:Ts:1.0;
+Controller = createObserverController_Solution(G, H, C, D, Ld, Kz, x_hat0, x_bar, u_bar);
+[t_lqi, y_lqi, u_lqi] = System_Simulator(@Maglev_Dynamics, x0, t, Controller, Ts, student_ID);
+Controller = createObserverController_Solution(G, H, C, D, Ld, Kd, x_hat0, x_bar, u_bar);
+[t_lqr, y_lqr, u_lqr] = System_Simulator(@Maglev_Dynamics, x0, t, Controller, Ts, student_ID);
 
 f7 = figure(7);clf;
 subplot(211)
+plot(t_lqr, 1e3*y_lqr, 'Color', [0.6 0.6 0.6]); hold on
+plot(t_lqi, 1e3*y_lqi, 'b');
+yline(1e3*x_bar(1), 'k--'); hold off
+ylim(1e3*x_bar(1) + [-1 1.5])
+ylabel('Air gap (mm)')
+title('LQR vs LQI with observer (System\_Simulator)')
+legend(["LQR + observer", "LQI + observer", "Set-point x\_bar(1)"])
+subplot(212)
+stairs(t_lqi, u_lqi, 'r')
+xlabel('Time (seconds)'); ylabel('Coil voltage (V)')
+legend("LQI Control")
+
+w = t_lqi > 0.6;                % after the start-up transient
+fprintf('Tier 1 steady state (0.6-1 s): LQR %.1f um off, LQI %.1f um off the set-point\n', ...
+    1e6*(mean(y_lqr(w)) - x_bar(1)), 1e6*(mean(y_lqi(w)) - x_bar(1)));
+
+%% Digital Twin (the full rig)
+% The same LQI controller handle on the Simulink / Simscape digital twin. The
+% piston holds the ball at x_bar(1) when the controller starts and drops away
+% at t = 0.6 s. Set S.visual in digital_twin/startup_maglev.m to watch it in
+% 3D (slower), or pass 'visual', false.
+Controller = createObserverController_Solution(G, H, C, D, Ld, Kz, [0; 0; 0], x_bar, u_bar);
+[t_twin, y_twin, u_twin] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1));
+
+f8 = figure(8);clf;
+subplot(211)
 plot(t_twin, 1e3*y_twin, 'b'); hold on
 yline(1e3*x_bar(1), 'k--'); xline(0.6, 'k:', 'piston drops away'); hold off
+ylim(1e3*x_bar(1) + [-1 1])
 ylabel('Air gap (mm)')
-title('Digital twin: observer-based output feedback')
-legend(["Measured gap", "Equilibrium x\_bar(1)"])
+title('Digital twin: LQI + observer')
+legend(["Measured gap", "Set-point x\_bar(1)"])
 subplot(212)
 stairs(t_twin, u_twin, 'r')
 xlabel('Time (seconds)'); ylabel('Coil voltage (V)')
-% Without integral action the gap settles a little away from x_bar(1): the
-% real plant (and your personalised disturbance) differs from the design
-% model. Integral action would remove it.
+
+w = t_twin > 1.5;
+fprintf('Twin steady state (1.5-4 s): %.1f um off the set-point, gap noise %.1f um rms\n', ...
+    1e6*(mean(y_twin(w)) - x_bar(1)), 1e6*std(y_twin(w)));
