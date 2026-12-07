@@ -223,23 +223,53 @@ fprintf('Tier 1 steady state (0.6-1 s): LQR %.1f um off, LQI %.1f um off the set
 %% Digital Twin (the full rig)
 % The same LQI controller handle on the Simulink / Simscape digital twin. The
 % piston holds the ball at x_bar(1) when the controller starts and drops away
-% at t = 0.6 s. Set S.visual in digital_twin/startup_maglev.m to watch it in
-% 3D (slower), or pass 'visual', false.
+% at t = 0.6 s; the 3D window shows the ball.
 Controller = createObserverController_Solution(G, H, C, D, Ld, Kz, [0; 0; 0], x_bar, u_bar);
-[t_twin, y_twin, u_twin] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1));
+[t_twin, y_twin, u_twin, out_twin] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1));
+
+%% Notch Filter for the Room-Light Flicker
+% On the twin the coil voltage above buzzes at exactly 100 Hz. The optical
+% sensor also sees the room lights, which flicker at 100 Hz (50 Hz mains):
+% the measured gap wobbles, the ball does not (it is far too heavy to follow
+% 100 Hz). The controller chases a wobble that is not there.
+[Yf, fr] = periodogram(y_twin(t_twin > 1.5) - mean(y_twin(t_twin > 1.5)), [], [], 1/Ts);
+[~, iPk] = max(Yf(fr > 50 & fr < 500)); fr5 = fr(fr > 50 & fr < 500);
+fprintf('Largest peak in the measured gap (50-500 Hz): %.1f Hz\n', fr5(iPk));
+%
+% A notch filter on y removes that one frequency and keeps the slow ball
+% motion the controller needs. It is narrow (r = 0.995, about 16 Hz wide), so
+% the phase lost near the 24 Hz loop crossover is small (about 2 degrees).
+% A low-pass filter would also remove it but add far more lag; a high-pass
+% filter would remove the ball motion itself. An internal model at 100 Hz
+% would be wrong here: it would shake the ball to cancel a sensor error.
+f_notch = 100;                          % [Hz]
+Controller = createObserverController_Solution(G, H, C, D, Ld, Kz, [0; 0; 0], x_bar, u_bar, f_notch);
+[t_tn, y_tn, u_tn, out_tn] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1));
+
+% True gap (what the ball really did), from the twin's logs
+gt = out_tn.logsout.getElement('gap_true').Values;
+y_true = squeeze(gt.Data);
 
 f8 = figure(8);clf;
 subplot(211)
-plot(t_twin, 1e3*y_twin, 'b'); hold on
+plot(t_twin, 1e3*y_twin, 'Color', [0.6 0.6 0.6]); hold on
+plot(t_tn, 1e3*y_tn, 'b');
 yline(1e3*x_bar(1), 'k--'); xline(0.6, 'k:', 'piston drops away'); hold off
 ylim(1e3*x_bar(1) + [-1 1])
-ylabel('Air gap (mm)')
-title('Digital twin: LQI + observer')
-legend(["Measured gap", "Set-point x\_bar(1)"])
+ylabel('Measured air gap (mm)')
+title('Digital twin: LQI + observer, without and with the 100 Hz notch')
+legend(["Without notch", "With notch", "Set-point x\_bar(1)"])
 subplot(212)
-stairs(t_twin, u_twin, 'r')
+stairs(t_twin, u_twin, 'Color', [1 0.6 0.6]); hold on
+stairs(t_tn, u_tn, 'r'); hold off
 xlabel('Time (seconds)'); ylabel('Coil voltage (V)')
+legend(["Without notch", "With notch"])
 
-w = t_twin > 1.5;
-fprintf('Twin steady state (1.5-4 s): %.1f um off the set-point, gap noise %.1f um rms\n', ...
-    1e6*(mean(y_twin(w)) - x_bar(1)), 1e6*std(y_twin(w)));
+w0 = t_twin > 1.5; w1 = t_tn > 1.5;
+fprintf('Twin steady state (1.5-4 s):\n');
+fprintf('  without notch: %.1f um off, measured gap %.1f um rms, u ripple %.2f V rms\n', ...
+    1e6*(mean(y_twin(w0)) - x_bar(1)), 1e6*std(y_twin(w0)), std(u_twin(w0)));
+fprintf('  with notch:    %.1f um off, measured gap %.1f um rms, u ripple %.2f V rms\n', ...
+    1e6*(mean(y_tn(w1)) - x_bar(1)), 1e6*std(y_tn(w1)), std(u_tn(w1)));
+wt = gt.Time > gt.Time(end) - 2.5;
+fprintf('  true gap with notch: %.1f um rms (the ball itself)\n', 1e6*std(y_true(wt)));

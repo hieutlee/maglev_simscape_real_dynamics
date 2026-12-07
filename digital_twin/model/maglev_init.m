@@ -1,16 +1,16 @@
 function maglev_init(varargin)
 %MAGLEV_INIT  Load all digital-twin parameters into the base workspace.
-%   Called automatically by the model's InitFcn. Optional name/value pairs
-%   override experiment settings, e.g. maglev_init('controller','student').
+%   Called by Twin_Simulator, and by the model when it is opened.
+%   maglev_init('student_ID', id) personalises the plant (see Maglev_Variation).
 %
 %   Workspace variables created:
 %     P        raw parameter struct (params/maglev_params.m)
 %     CP       contact-model constants        OP  optical sensor constants
-%     CTRL     controller constants/gains     CTRL_SEL  1 template, 2 student
+%     CTRL     board constants (maglev_board_constants)   CTRL_SEL  always 1
 %     EXP      experiment timeline (reference, support, stop, tap)
 
 P = maglev_params();
-opts = struct('controller','handle','student_ID',0);
+opts = struct('student_ID',0);
 for k = 1:2:numel(varargin), opts.(varargin{k}) = varargin{k+1}; end
 
 % ---------------- personalisation from the student ID (see Maglev_Variation)

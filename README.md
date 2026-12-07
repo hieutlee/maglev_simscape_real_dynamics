@@ -1,6 +1,11 @@
 # How to use the dynamics and simulator functions
 
-The majority of your task is to implement the control_law_handle function, which will be used to compute the control input u(kT) at each sampling time kT. The control law is used by the System_Simulator function (fast, MATLAB only) and by the Twin_Simulator function (the full digital twin of the rig). Start from the template `MaglevScript.m`: the model is set up for you, and the controller is yours to build in `createObserverController.m`. As given, the template controller outputs u = 0, so the ball is not held until you design one.
+The majority of your task is to implement the control_law_handle function, which will be used to compute the control input u(kT) at each sampling time kT. The control law is used by the System_Simulator function (fast, MATLAB only) and by the Twin_Simulator function (the full digital twin of the rig). Start from the template `MaglevScript.m`: the model is set up for you. Your work has two parts:
+
+1. **Design, in `MaglevScript.m`**: choose the state-feedback gain `Kd` and the observer gain `Ld` (the TODOs), for example with `dlqr` and `place`.
+2. **Implementation, in `createObserverController.m`**: write the equations that run every sample. The observer updates its state estimate from the measured gap y, and the controller computes u from that estimate, using the gains from part 1.
+
+As given, the template controller outputs u = 0, so the ball is not held until you complete both parts.
 
 The same controller handle runs on both:
 
@@ -16,18 +21,18 @@ The protected `.p` files are what you run; the `_org.m` files with the same name
 | File | Who | What |
 |---|---|---|
 | `MaglevScript.m` | you | Template: parameters, equilibrium, linearisation and discretisation are given; design Kd and Ld (TODO), then run both tiers |
-| `createObserverController.m` | you | Template of your controller handle u = Controller(t, y). Returns u = 0 until you fill it in. Most of your work goes here |
+| `createObserverController.m` | you | Template of your controller handle u = Controller(t, y): the observer and control equations that use your Kd and Ld. Returns u = 0 until you fill it in |
 | `System_Simulator.p` / `_org.m` | given | Discrete ZOH control of a continuous system (Tier 1) |
 | `Maglev_Dynamics.p` / `_org.m` | given | The "real" maglev dynamics with your student ID variations |
 | `Twin_Simulator.p` / `_org.m` | given | Runs your controller handle on the digital twin (Tier 2) |
 | `Maglev_Variation.p` / `_org.m` | given | How the student ID changes the plant (used by both tiers) |
-| `digital_twin/` | given | The Simulink / Simscape model of the rig |
+| `digital_twin/` | given | The Simulink / Simscape model of the rig. Nothing to open or edit: `Twin_Simulator` runs it and shows the ball in a 3D window |
 
 ## For the teaching team only (do not hand out)
 
 | Path | What |
 |---|---|
-| `solution/MaglevScript_Solution.m` | Working solution of the template: LQR + Luenberger observer, run on both tiers |
+| `solution/MaglevScript_Solution.m` | Working solution of the template: LQR, then LQI (integral action) with a Luenberger observer and a 100 Hz notch for the room-light flicker in the sensor, run on both tiers |
 | `solution/createObserverController_Solution.m` | The working controller handle used by the solution |
 | `*_org.m` | Open-source versions of the protected `.p` files (they reveal the hidden plant and variations) |
 
@@ -106,7 +111,7 @@ Options:
 
     'Tsim'    simulated time [s] (4)
     'refGap'  gap at which the start-up piston holds the ball; use x_bar(1) [m] (5e-3)
-    'visual'  show the ball in Multibody Explorer (setting in digital_twin/startup_maglev.m)
+    'visual'  show the ball in the Multibody Explorer 3D window (true)
 
 Outputs:
 
@@ -114,8 +119,6 @@ Outputs:
     out     : the full Simulink output (true gap, coil current, temperature, ...).
 
 The controller is switched on at t = 0 while the start-up piston still holds the ball; the piston drops away at t = 0.6 s and the ball must then levitate on your controller alone. If the ball is lost, the driver switches off and a warning tells you when.
-
-Do not have the original `maglev_simscape` folder on the MATLAB path at the same time: Twin_Simulator stops with an error if it finds another copy of the twin.
 
 Author: Hieu Le (EGH445 Modern Control), based on the MSD_RealDynamic example by Guilherme Froes Silva (QUT).
 

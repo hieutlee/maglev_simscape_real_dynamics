@@ -1,6 +1,6 @@
 function C = maglev_board_constants(P, OP)
 %MAGLEV_BOARD_CONSTANTS  Constants of the NUCLEO-G474RE "firmware" around the
-%   student's control law (handle_controller): control period, ADC scaling,
+%   student's control law (maglev_controller): control period, ADC scaling,
 %   safety limits, and the optical sensor calibration table that converts
 %   ADC counts to the air gap.
 

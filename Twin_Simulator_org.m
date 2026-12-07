@@ -25,7 +25,13 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
 %       'Tsim'    simulated time [s]                              (4)
 %       'refGap'  gap at which the piston holds the ball at the start;
 %                 use your equilibrium x_bar(1) [m]               (5e-3)
-%       'visual'  show the ball in Multibody Explorer             (startup_maglev setting)
+%       'visual'  show the ball in the Multibody Explorer 3D window (true)
+%       'model'   which twin to run (not in the student README; the only
+%                 clue is a comment in MaglevScript.m):
+%                 'maglev_digital_twin'             the assessment twin (default)
+%                 'maglev_digital_twin_easter_egg'  the same twin, plus a hidden
+%                 maglev line far below the rig (zoom out or press Fit in the
+%                 3D window). The rig, and so the results, are identical.
 %
 %   Outputs:
 %       T:   Column vector of the controller sample times (Ts = 1e-4 s).
@@ -49,17 +55,21 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
         error('student_ID must be an integer.');
     end
 
-    % --- Options
+    % --- Paths and options
     root = fileparts(mfilename('fullpath'));
     twin = fullfile(root, 'digital_twin');
-    addpath(root);
-    here = pwd; cd(twin); S = startup_maglev(); cd(here);
-    if ~startsWith(which('run_maglev'), twin)
+    addpath(root, twin, fullfile(twin, 'params'), fullfile(twin, 'geometry', 'stl'), ...
+        fullfile(twin, 'model'), fullfile(twin, 'controllers'));
+    if ~startsWith(which('maglev_init'), twin)
         error('Twin_Simulator:path', ['Another copy of the digital twin is on the MATLAB path (%s).\n' ...
-            'Remove it (rmpath) or restart MATLAB, then run again.'], fileparts(which('run_maglev')));
+            'Remove it (rmpath) or restart MATLAB, then run again.'], fileparts(which('maglev_init')));
     end
-    o = struct('Tsim', 4, 'refGap', 5e-3, 'visual', S.visual);
+    o = struct('Tsim', 4, 'refGap', 5e-3, 'visual', true, 'model', 'maglev_digital_twin');
     for k = 1:2:numel(varargin), o.(varargin{k}) = varargin{k+1}; end
+    o.model = char(o.model);
+    if ~any(strcmp(o.model, {'maglev_digital_twin', 'maglev_digital_twin_easter_egg'}))
+        error('Twin_Simulator:model', 'Unknown model ''%s''.', o.model);
+    end
     Ts = 1e-4;                                   % NUCLEO control period
 
     % --- Check the control law once before the (long) simulation
@@ -77,7 +87,7 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
     % --- Hand the control law to the twin and run it
     twin_controller_call('set', {control_law_handle, Ts});
     cleanupH = onCleanup(@() twin_controller_call('clear'));
-    mdl = 'maglev_digital_twin';
+    mdl = o.model;
     % Simulink build files (slprj, .slxc) go to a temporary folder, not into
     % your working folder
     cacheDir = fullfile(tempdir, 'maglev_twin_cache');
@@ -85,11 +95,21 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
     oldCfg = Simulink.fileGenControl('getConfig');
     Simulink.fileGenControl('set', 'CacheFolder', cacheDir, 'CodeGenFolder', cacheDir);
     cleanupC = onCleanup(@() Simulink.fileGenControl('setConfig', 'config', oldCfg));
+    % Parameters personalised with the student ID, then this experiment:
+    % constant gap, no flick, no piston catch at the end
+    maglev_init('student_ID', student_ID);
+    EXP = evalin('base', 'EXP');
+    EXP.Tsim = o.Tsim; EXP.tap.F = [0 0 0]; EXP.catchAtEnd = false;
+    EXP.refGap(:) = o.refGap; EXP.sineAmp = 0;
+    assignin('base', 'EXP', EXP);
     wasDirty = bdIsLoaded(mdl) && strcmp(get_param(mdl, 'Dirty'), 'on');
-    out = run_maglev('controller', 'handle', 'student_ID', student_ID, 'Tsim', o.Tsim, ...
-        'refGap', o.refGap, 'tapForce', [0 0 0], 'catchAtEnd', false, 'plot', false, ...
-        'visual', o.visual);
-    if ~wasDirty && bdIsLoaded(mdl), set_param(mdl, 'Dirty', 'off'); end
+    if ~bdIsLoaded(mdl), load_system(fullfile(twin, [mdl '.slx'])); end
+    set_param(mdl, 'SimMechanicsOpenEditorOnUpdate', onoff(o.visual));   % 3D window
+    assignin('base', 'MAGLEV_VIEW_SET', true);   % tells the model's InitFcn: scripted run
+    cleanupV = onCleanup(@() evalin('base', 'clear MAGLEV_VIEW_SET'));
+    fprintf('Simulating %g s on the digital twin (3D window %s) ...\n', o.Tsim, onoff(o.visual));
+    tic; out = sim(mdl); fprintf('done in %.1f s wall time\n', toc);
+    if ~wasDirty, set_param(mdl, 'Dirty', 'off'); end
 
     % --- Controller-side signals: what the controller saw and what it applied
     d = out.logsout.getElement('ctrl_dbg').Values;
@@ -107,4 +127,8 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
             'The driver was switched off at t = %.3f s: the ball was lost (or the coil overheated).', ...
             T(find(D(i0:end, 6) == 2, 1)));
     end
+end
+
+function s = onoff(b)
+    if b, s = 'on'; else, s = 'off'; end
 end

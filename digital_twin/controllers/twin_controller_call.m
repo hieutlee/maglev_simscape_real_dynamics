@@ -6,7 +6,7 @@ function u = twin_controller_call(cmd, y)
 %   u = twin_controller_call('call', y)         one controller sample (NaN if no handle)
 %   twin_controller_call('clear')               forget the handle
 %
-%   Runs as ordinary MATLAB (called extrinsically from handle_controller),
+%   Runs as ordinary MATLAB (called extrinsically from maglev_controller),
 %   so any function handle works, including closures with persistent state.
 %   The handle is called with t = k*Ts, k = 0, 1, 2, ... counted from the
 %   moment the controller is switched on, so t == 0 on the first call.

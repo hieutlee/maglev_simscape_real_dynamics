@@ -4,7 +4,7 @@ function maglev_initfcn(mdl)
 %   * Run button in Simulink  -> LIVE mode: the dashboard drives the run
 %     (set-point knob, stop toggle, flick and finish buttons), the run lasts
 %     up to EXP.TsimLive and ends with the piston catching the ball
-%   * run_maglev / test scripts (they set MAGLEV_VIEW_SET) -> SCRIPTED mode
+%   * Twin_Simulator (sets MAGLEV_VIEW_SET) -> SCRIPTED mode
 %   * places the ball (and the support piston) at the starting set-point
 if ~evalin('base', 'exist(''CTRL'',''var'')'), evalin('base', 'maglev_init'); end
 scripted = evalin('base', 'exist(''MAGLEV_VIEW_SET'',''var'')');
@@ -13,7 +13,6 @@ if ~scripted
     EXP.interactive = true;
     EXP.catchAtEnd = true;
     EXP.Tsim = EXP.TsimLive;
-    maglev_apply_view(mdl, 'init');
 end
 if EXP.interactive
     try

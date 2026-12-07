@@ -29,11 +29,10 @@ calls your `Controller(t, y)` every 100 µs, exactly as the NUCLEO-G474RE would.
 Without a controller (for example pressing **Run** in Simulink on its own),
 the driver stays off and the ball is not held.
 
-## Settings
+## The 3D window
 
-`startup_maglev.m` sets whether Multibody Explorer opens to show the ball
-(`S.visual`) and whether the lab room is drawn around the rig (`S.scene`).
-`Twin_Simulator(..., 'visual', false)` overrides the first for one run.
+Every `Twin_Simulator` run opens the Multibody Explorer 3D window, so you can
+watch the ball while your controller runs.
 
 ## Contents
 
@@ -42,8 +41,6 @@ maglev_digital_twin.slx   the model
 maglev_lib.slx, +maglev/  custom Simscape components (magnet, H-bridge, supply, fuse)
 params/maglev_params.m    all parameters of the rig
 model/                    initialisation, contact and optical sensor functions
-controllers/              the board around your controller (handle_controller)
-geometry/stl/             CAD of the rig, shown in Multibody Explorer
-run_maglev.m              runs the twin (called by Twin_Simulator)
-startup_maglev.m          paths and display settings
+controllers/              the NUCLEO firmware around your controller (maglev_controller)
+geometry/stl/             CAD of the rig, shown in the 3D window
 ```

@@ -1,7 +1,7 @@
 clear all; close all;
 
 %% You MUST define those variables such that the protected model works
-student_ID = 10383786;      % TODO: your student ID
+student_ID = 0;             % TODO: your student ID (0 = nominal plant)
 
 %% Parameters (simplified design model)
 % The "real" plant (Maglev_Dynamics, Twin_Simulator) is more detailed than
@@ -103,9 +103,11 @@ xlabel('Time (seconds)'); ylabel('Coil voltage (V)')
 %% Digital Twin (Tier 2: the full rig)
 % The same controller handle on the Simulink / Simscape digital twin. The
 % piston holds the ball at x_bar(1) when the controller starts and drops away
-% at t = 0.6 s. Watch it in 3D with 'visual', true (slower).
+% at t = 0.6 s. The 3D window shows what the ball does.
 Controller = createObserverController(G, H, C, D, Ld, Kd, x_hat0, x_bar, u_bar);
-[t_twin, y_twin, u_twin] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1), 'visual', false);
+[t_twin, y_twin, u_twin] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1));
+% Psst... once your ball floats, the twin has a twin. Add
+% 'model', 'maglev_digital_twin_easter_egg' to the call above, then zoom out.
 
 f3 = figure(3);clf;
 subplot(211)

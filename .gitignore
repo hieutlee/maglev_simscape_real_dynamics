@@ -6,10 +6,3 @@ slprj/
 *.mexw64
 sscprj/
 codegen/
-
-# Unreal render meshes (regenerated automatically)
-digital_twin/geometry/unreal_meshes.mat
-
-# Captures from the twin's tools
-captures/
-digital_twin/captures/
