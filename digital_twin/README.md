@@ -7,7 +7,6 @@ an optical shadow sensor measures its position, and an ST NUCLEO-G474RE drives
 the coil through a DRV8874 H-bridge. You write the controller here, test it
 against realistic physics and electronics, then port the same code to the board.
 
-![CAD overview](docs/cad_overview.png)
 
 ## Quick start (MATLAB R2025b: Simulink, Simscape, Simscape Multibody, Control System Toolbox)
 
@@ -21,14 +20,13 @@ out = run_maglev('controller','student');   % your controllers/student_controlle
 **Display settings** live at the top of `startup_maglev.m`:
 
 ```matlab
-S.unreal = false;   % true = photoreal Unreal Engine view (Simulink 3D Animation)
 S.visual = true;    % true = Multibody Explorer 3D window
 S.plot   = true;    % true = results dashboard after run_maglev
 ```
 
 Change `true`/`false` there and save. Both `run_maglev` and the Simulink
 **Run** button follow these settings. Arguments still override them for a
-single run, e.g. `run_maglev('unreal', false)`. If you change `S.visual`
+single run, e.g. `run_maglev('visual', false)`. If you change `S.visual`
 while the model is open, re-open the model to apply it.
 
 Opening `maglev_digital_twin.slx` and pressing **Run** also works. Multibody
@@ -147,45 +145,6 @@ Turn the scene on for any run with `run_maglev('scene', true)` or `S.scene = tru
 in `startup_maglev.m`. It is off by default so the Explorer opens framed on the rig.
 After `build_geometry`, refresh the scene with `add_lab_scene`.
 
-## Photoreal view (Simulink 3D Animation / Unreal Engine)
-
-```matlab
-out = run_maglev('unreal', true, 'visual', false);   % Unreal window + Simscape physics
-imshow(out.unrealFrame)                               % last lecture-camera frame
-imshow(out.unrealCloseup)                             % last close-up of the gap and ruler
-unreal_preview('lecture.png', camPos, camRot)         % static render for slides/camera set-up
-```
-
-![Unreal lecture view](docs/unreal_levitating.png)
-![Unreal close-up](docs/unreal_closeup.png)
-
-Simscape still does **all** the physics. The `Unreal 3D view (S3DA)` subsystem
-only renders: the static rig and a lab room are built once from
-`geometry/unreal_meshes.mat`, and the ball, support cup and stop button are
-moved every 20 ms from the Simscape signals. It is commented out by default,
-so normal runs don't start Unreal; `run_maglev('unreal',true)` switches it on.
-
-* `export_unreal_meshes` converts the CAD to render meshes: metres,
-  crease-angle smooth normals, a per-material physically based finish, and
-  conversion to Unreal's left-handed frame (y → −y). It runs automatically
-  if the file is missing; rerun it after `build_geometry`.
-* Cameras and lighting are in `model/maglev_vis_init.m`: lecture camera,
-  ball close-up, sun angles, frame rate.
-* A run with the Unreal view takes about twice the wall time of a normal
-  run, and the animation plays slower than real time because the physics
-  is about 10x slower than real time.
-* The ruler sits 39 mm in front of the tube axis, so read it straight on to
-  avoid parallax.
-
-Bring-up notes, if you edit the view:
-* Opaque parts must have `Transparency` exactly 0. Any value above 0 sends
-  them through Unreal's translucent path, which produces see-through parts
-  and phantom copies of the rig.
-* Camera angles are `[roll pitch yaw]` in radians, and negative pitch looks
-  down.
-* Cameras mounted on the scene origin render about 0.19 m higher than
-  commanded; `VIS.camZbias` compensates.
-
 ## What the twin models
 
 | Item | Model | Notes |
@@ -232,22 +191,14 @@ then supply compensation, plus a fault supervisor (ball lost, stuck to the
 pole, over-temperature, over-voltage). Its design script is
 `controllers/maglev_controller_design.m`.
 
-### Solution notebook (design → twin, the recommended workflow)
+### Controller handle (the recommended workflow in this package)
 
-`notebooks/Solutions_up_to_LQI.mlx` is the worked solution in the EGH445
-assessment layout: model and parameter table, equilibrium, linearisation,
-discretisation at the NUCLEO's 10 kHz, stability/controllability/observability,
-open loop, LQR, LQI (with a 5 % mass mismatch and a set-point step), EKF + LQI
-with sensor noise, and finally the same design running on the twin. The last
-section saves `controllers/solution_gains.mat` (layout:
-`controllers/controller_gains_template.m`) and runs
-`run_maglev('controller','lqi')`, which uses
-`controllers/solution_lqi_ekf_controller.m` on raw ADC counts.
-
-To test your own design the same way: copy the notebook, save your gains to
-`controllers/student_gains.mat` (read in your controller as `C.student`),
-write the control law in `controllers/student_controller.m`, then run
-`run_maglev('controller','student')` or press Run for the live panel.
+In this package you normally do not edit files here. Write your controller as a
+function handle `u = g(t, y)` (see `MaglevScript.m` and
+`createObserverController.m` in the folder above) and run it with
+`Twin_Simulator(Controller, student_ID)`. It runs here as
+`controllers/handle_controller.m`, which reads the sensor, calls your handle
+at 10 kHz and drives the H-bridge.
 
 Things the twin will punish, just like the hardware:
 
@@ -278,7 +229,6 @@ ctrl_dbg, adc_counts, duty, stop_pressed, tap_force`.
 Reference controller result (6 s default experiment): 1.9 µm RMS hold error,
 0.75 A hold current, peak VM 24.0 V, about 63 s wall time.
 
-![run](docs/run_template.png)
 
 ## Verifying the hardware stop
 
@@ -318,12 +268,10 @@ params/maglev_params.m               all parameters (by hardware-list item)
 +maglev/*.ssc, maglev_lib.slx        custom Simscape components
 model/                               model builder, init, contact and optics functions
 controllers/                         template, student stub, design script, LQI+EKF solution
-notebooks/                           Solutions_up_to_LQI.mlx (design -> twin workflow)
 geometry/                            CAD generator (+gm mesh toolkit), stl/ output
 tools/                               plots, CAD preview, calibration fitters
-docs/                                curated images shown in this README (committed)
-captures/                            everything the tools render: dashboards, CAD and
-                                     Unreal previews, showcase videos (git-ignored)
+captures/                            everything the tools render: dashboards, CAD
+                                     previews, showcase videos (git-ignored)
 ```
 
 ## Limitations (be honest with students)

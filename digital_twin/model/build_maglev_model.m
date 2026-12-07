@@ -138,19 +138,6 @@ add_line(mdl, 'Rig (Simscape)/6', 'ball z, cup force/1', 'autorouting', 'on');
 tagOut(mdl, 'ball z, cup force/1', 'BALL', [1300 455 1360 475]);
 tagIn(mdl, 'Experiment/2', 'BALL', [-60 245 -5 265]);
 buildDashboard(mdl);
-% optional photoreal view (Simulink 3D Animation / Unreal Engine): rendering
-% only, driven by the Simscape states. Commented out unless run_maglev('unreal',true).
-if license('test','Virtual_Reality_Toolbox') && exist('sim3dlib','file')
-    evalin('base','maglev_vis_init');
-    ue = build_unreal_view(mdl, 'Unreal 3D view (S3DA)', [900 470 1180 590]);
-    add_block('simulink/Signal Routing/Selector', [mdl '/ball xyz'], 'Position', [820 480 860 510], ...
-        'InputPortWidth', '16', 'Indices', '1:3');
-    add_line(mdl, 'Rig (Simscape)/6', 'ball xyz/1');
-    add_line(mdl, 'ball xyz/1', 'Unreal 3D view (S3DA)/1');
-    add_line(mdl, 'Experiment/2', 'Unreal 3D view (S3DA)/2');
-    add_line(mdl, 'Experiment/4', 'Unreal 3D view (S3DA)/3');
-    set_param(ue, 'Commented', 'on');
-end
 named(mdl,'Rig (Simscape)/1','NUCLEO-G474RE (E01)/1','analog_V');
 % scopes
 sc1 = ab(mdl,'simulink/Sinks/Scope','Gap scope',[1320 40 1360 100]); set_param(sc1,'NumInputPorts','3');

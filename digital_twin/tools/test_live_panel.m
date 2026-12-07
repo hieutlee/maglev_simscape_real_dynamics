@@ -17,7 +17,7 @@ if nargin < 2, Tmax = 12; end
 startup_maglev();
 if ~bdIsLoaded(mdl), load_system(mdl); end
 set_param(mdl, 'SimMechanicsOpenEditorOnUpdate', 'off');
-maglev_init(); maglev_vis_init();
+maglev_init();
 evalin('base', 'clear MAGLEV_VIEW_SET');                 % live mode, like the Run button
 EXP = evalin('base', 'EXP'); EXP.TsimLive = Tmax; assignin('base', 'EXP', EXP);
 ui = @(n, v) set_param([mdl '/UI ' n], 'Value', num2str(v));

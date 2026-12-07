@@ -20,7 +20,7 @@ sc = struct('name', {'A scripted', 'B live, lowest set-point', 'C live, highest 
     'finish', {0, 0, 0, 0}, 'T', {9.5, 6, 6, 6});
 results = struct('scenario',{},'check',{},'value',{},'limit',{},'pass',{});
 for s = 1:numel(sc)
-    maglev_init(); maglev_vis_init();
+    maglev_init();
     EXP = evalin('base', 'EXP'); SG = evalin('base', 'SG');
     if sc(s).live
         evalin('base', 'clear MAGLEV_VIEW_SET');

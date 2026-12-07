@@ -7,7 +7,6 @@ function maglev_initfcn(mdl)
 %   * run_maglev / test scripts (they set MAGLEV_VIEW_SET) -> SCRIPTED mode
 %   * places the ball (and the support piston) at the starting set-point
 if ~evalin('base', 'exist(''CTRL'',''var'')'), evalin('base', 'maglev_init'); end
-if ~evalin('base', 'exist(''visTs'',''var'')'), evalin('base', 'maglev_vis_init'); end
 scripted = evalin('base', 'exist(''MAGLEV_VIEW_SET'',''var'')');
 EXP = evalin('base', 'EXP'); INIT = evalin('base', 'INIT'); P = evalin('base', 'P');
 if ~scripted
@@ -28,7 +27,4 @@ else
 end
 INIT.ball(3) = P.zPole - g0 - P.ball.R;
 assignin('base', 'EXP', EXP); assignin('base', 'INIT', INIT);
-if evalin('base', 'exist(''visFlip'',''var'')')
-    assignin('base', 'visBall0', INIT.ball.*evalin('base', 'visFlip'));
-end
 end

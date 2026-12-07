@@ -44,7 +44,7 @@ files.stills = {};
 
 %% 1-3: run and capture the Explorer view
 if isempty(o.raw)
-    args = {'controller', o.controller, 'scene', true, 'visual', true, 'plot', false, 'unreal', false};
+    args = {'controller', o.controller, 'scene', true, 'visual', true, 'plot', false};
     if ~isempty(o.Tsim), args = [args {'Tsim', o.Tsim}]; end
     out = run_maglev(args{:});
     assignin('base', 'showcaseOut', out);

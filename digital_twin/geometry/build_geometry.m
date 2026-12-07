@@ -573,7 +573,7 @@ add('E07_strain_reliefs', gm.merge(strain), 'cable_black', 'E07', 'Cord strain r
 wy = G.wallY; gx = G.gpoXZ(1); gz = G.gpoXZ(2);
 add('lab_wall', gm.box([-500 wy G.benchZ-30], [500 wy+20 G.benchZ+620]), 'wall_paint', '-', 'Painted lab wall behind the bench (context)');
 add('lab_splashback_trim', gm.box([-500 wy-2 G.benchZ], [500 wy G.benchZ+12]), 'al_anod', '-', 'Aluminium splashback trim');
-% ---- lab room for the Unreal Engine view only (body 'room': not in Multibody)
+% ---- lab room (body 'room': the optional lab scene in Multibody Explorer)
 % bench top at 900 mm above the floor; floor, bench frame and the wall below
 zf = G.benchZ - 900;                                   % floor level (rig frame, mm)
 add('room_floor', gm.box([-2000 -1500 zf-20], [2000 wy+20 zf]), 'floor_vinyl', '-', 'Lab floor (vinyl)', 'room');

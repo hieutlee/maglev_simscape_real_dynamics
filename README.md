@@ -97,7 +97,6 @@ Options:
     'Tsim'    simulated time [s] (4)
     'refGap'  gap at which the start-up piston holds the ball; use x_bar(1) [m] (5e-3)
     'visual'  show the ball in Multibody Explorer (setting in digital_twin/startup_maglev.m)
-    'unreal'  photoreal Unreal Engine view (setting in digital_twin/startup_maglev.m)
 
 Outputs:
 

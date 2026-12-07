@@ -6,7 +6,7 @@ function f = maglev_output(name)
 %   f = maglev_output()               -> <project>/captures (the folder)
 %
 %   One rule for every tool that writes pictures (preview_cad,
-%   unreal_preview, plot_maglev_results, capture_showcase):
+%   render_rig, plot_maglev_results, capture_showcase):
 %     captures/  everything generated: renders, run dashboards, videos,
 %                stills. Git-ignored, safe to delete.
 %     docs/      only the curated images the README shows. Committed. To

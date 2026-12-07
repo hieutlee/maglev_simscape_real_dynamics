@@ -26,7 +26,6 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
 %       'refGap'  gap at which the piston holds the ball at the start;
 %                 use your equilibrium x_bar(1) [m]               (5e-3)
 %       'visual'  show the ball in Multibody Explorer             (startup_maglev setting)
-%       'unreal'  photoreal Unreal Engine view                    (startup_maglev setting)
 %
 %   Outputs:
 %       T:   Column vector of the controller sample times (Ts = 1e-4 s).
@@ -59,7 +58,7 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
         error('Twin_Simulator:path', ['Another copy of the digital twin is on the MATLAB path (%s).\n' ...
             'Remove it (rmpath) or restart MATLAB, then run again.'], fileparts(which('run_maglev')));
     end
-    o = struct('Tsim', 4, 'refGap', 5e-3, 'visual', S.visual, 'unreal', S.unreal);
+    o = struct('Tsim', 4, 'refGap', 5e-3, 'visual', S.visual);
     for k = 1:2:numel(varargin), o.(varargin{k}) = varargin{k+1}; end
     Ts = 1e-4;                                   % NUCLEO control period
 
@@ -82,7 +81,7 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
     wasDirty = bdIsLoaded(mdl) && strcmp(get_param(mdl, 'Dirty'), 'on');
     out = run_maglev('controller', 'handle', 'student_ID', student_ID, 'Tsim', o.Tsim, ...
         'refGap', o.refGap, 'tapForce', [0 0 0], 'catchAtEnd', false, 'plot', false, ...
-        'visual', o.visual, 'unreal', o.unreal);
+        'visual', o.visual);
     if ~wasDirty && bdIsLoaded(mdl), set_param(mdl, 'Dirty', 'off'); end
 
     % --- Controller-side signals: what the controller saw and what it applied
