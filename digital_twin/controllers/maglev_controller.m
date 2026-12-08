@@ -4,11 +4,14 @@ function [duty, en, dbg] = maglev_controller(adc, refGap, t, sel, C) %#ok<INUSD,
 %     1. reads the optical sensor and converts it to the air gap y [m]
 %        (calibration table, clamped to the sensor's range)
 %     2. calls the control law u = g(t, y) handed in by Twin_Simulator,
-%        through twin_controller_call
+%        through twin_controller_call (or u = g(t, y, r) with the set-point
+%        r = refGap, if the handle takes three inputs); its clock restarts
+%        at t = 0 every time the controller is switched on
 %     3. limits u to the supply and converts it to a PWM duty for the H-bridge
 %     4. switches the driver off if the ball is lost (out of the sensor's
 %        range for 30 ms) or the coil overheats
-%   Without a control law (e.g. pressing Run in Simulink) the driver stays off.
+%   Without a control law the driver stays off. To press Run in Simulink
+%   with your own controller, first run twin_controller_call('set', {Controller, 1e-4}).
 %#codegen
 coder.extrinsic('twin_controller_call');
 persistent mode tBad
@@ -27,6 +30,7 @@ if t < 0
     mode = 0; tBad = 0;                     % rig not started: stay off
 elseif mode == 0
     mode = 1; tBad = 0;
+    twin_controller_call('reset');          % every run starts the control law at t = 0
 end
 if mode == 1
     if y > C.gapLost, tBad = tBad + C.Ts; else, tBad = 0; end
@@ -35,7 +39,7 @@ end
 
 % ---------------- 2-3. student's control law, supply limit
 if mode == 1
-    u = twin_controller_call('call', y);
+    u = twin_controller_call('call', y, refGap);
     if isnan(u)                             % no controller handed in: driver off
         u = 0;
     else

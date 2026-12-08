@@ -26,8 +26,21 @@ calls your `Controller(t, y)` every 100 µs, exactly as the NUCLEO-G474RE would.
 * **Start-up piston**: holds the ball at the starting gap and drops away at
   t = 0.6 s.
 
-Without a controller (for example pressing **Run** in Simulink on its own),
-the driver stays off and the ball is not held.
+## Pressing Run in Simulink (optional)
+
+You can also run the twin from Simulink with its control panel (set-point
+knob, Start levitation, Finish & catch, hardware stop). Hand your controller
+to the twin first, then open `maglev_digital_twin.slx`, press **Run**, and
+press **Start levitation**:
+
+```matlab
+twin_controller_call('set', {Controller, 1e-4});
+```
+
+Your `Controller(t, y)` holds its own set-point. If it takes a third input,
+`Controller(t, y, r)`, it is also given the knob's set-point r [m] and can
+follow the knob. Without a controller the driver stays off and the ball is
+not held.
 
 ## The 3D window
 

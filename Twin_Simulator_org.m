@@ -18,6 +18,8 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
 %                               (t = 0, Ts, 2 Ts, ...)
 %                           y : measured air gap [m] (optical sensor)
 %                           u : coil voltage [V] (limited to the supply)
+%                           A handle with a third input, u = g(t, y, r), is
+%                           also given the gap set-point r = 'refGap' [m].
 %       student_ID:         Student ID for personalising the plant (same
 %                           variation as Maglev_Dynamics); 0 = nominal.
 %
@@ -42,6 +44,11 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
 %   Timeline: the controller is switched on at t = 0 while the piston still
 %   holds the ball at 'refGap'; the piston drops away at t = 0.6 s and the
 %   ball must then levitate on your controller alone.
+%
+%   Pressing Run in Simulink instead: hand your controller to the twin first,
+%       twin_controller_call('set', {Controller, 1e-4});
+%   then press Run and Start levitation on the control panel. A handle with a
+%   third input follows the set-point knob.
 
     if nargin < 2 || isempty(student_ID), student_ID = 0; end
     switch class(control_law_handle)

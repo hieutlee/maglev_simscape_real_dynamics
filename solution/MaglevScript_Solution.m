@@ -36,6 +36,10 @@ i_pos = find(double(sol.x3) > 0, 1);              % the current must pull the ba
 x_bar = double([x1_bar; sol.x2(i_pos); sol.x3(i_pos)]);
 u_bar = double(sol.u(i_pos));
 
+% The same equilibrium at any gap r (lets the controller follow a set-point,
+% e.g. the set-point knob when you press Run in Simulink): [x_bar; u_bar]
+equilibrium = @(r) [r; 0; sqrt(m*g/k)*(r + z0); R*sqrt(m*g/k)*(r + z0)];
+
 %% Linearisation
 A = jacobian([x_dot_1; x_dot_2; x_dot_3], [x1; x2; x3]);
 Ae = double(subs(A, [x1; x2; x3; u], [x_bar; u_bar]));
@@ -243,7 +247,7 @@ fprintf('Largest peak in the measured gap (50-500 Hz): %.1f Hz\n', fr5(iPk));
 % filter would remove the ball motion itself. An internal model at 100 Hz
 % would be wrong here: it would shake the ball to cancel a sensor error.
 f_notch = 100;                          % [Hz]
-Controller = createObserverController_Solution(G, H, C, D, Ld, Kz, [0; 0; 0], x_bar, u_bar, f_notch);
+Controller = createObserverController_Solution(G, H, C, D, Ld, Kz, [0; 0; 0], x_bar, u_bar, f_notch, equilibrium);
 [t_tn, y_tn, u_tn, out_tn] = Twin_Simulator(Controller, student_ID, 'refGap', x_bar(1));
 
 % True gap (what the ball really did), from the twin's logs
@@ -273,3 +277,12 @@ fprintf('  with notch:    %.1f um off, measured gap %.1f um rms, u ripple %.2f V
     1e6*(mean(y_tn(w1)) - x_bar(1)), 1e6*std(y_tn(w1)), std(u_tn(w1)));
 wt = gt.Time > gt.Time(end) - 2.5;
 fprintf('  true gap with notch: %.1f um rms (the ball itself)\n', 1e6*std(y_true(wt)));
+
+%% Run Button in Simulink (optional, for demonstrations)
+% Twin_Simulator hands the controller to the twin only for its own run. To
+% press Run in Simulink instead, hand it over once more:
+twin_controller_call('set', {Controller, Ts});
+% then open digital_twin/maglev_digital_twin.slx, press Run, and press Start
+% levitation on the control panel. This Controller takes the set-point as a
+% third input, so the knob moves the ball (2 to 9.5 mm), before and during
+% levitation; Finish & catch ends the run.

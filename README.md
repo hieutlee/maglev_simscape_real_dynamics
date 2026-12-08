@@ -52,7 +52,7 @@ The protected `.p` files are what you run; the `_org.m` files with the same name
 | Path | What |
 |---|---|
 | `solution/MaglevScript_Solution.m` | Working solution of the template: LQR, then LQI (integral action) with a Luenberger observer and a 100 Hz notch for the room-light flicker in the sensor, run on both tiers |
-| `solution/createObserverController_Solution.m` | The working controller handle used by the solution |
+| `solution/createObserverController_Solution.m` | The working controller handle used by the solution. Given the design model's equilibrium, it also takes a set-point, u = g(t, y, r), so it follows the knob when you press Run in Simulink (the end of the solution script hands it to the twin) |
 | `*_org.m` | Open-source versions of the protected `.p` files (they reveal the hidden plant and variations) |
 
 For a student release, remove `solution/` and every `*_org.m` file; keep the `.p` files.
@@ -155,6 +155,7 @@ Inputs:
                         t = time since the controller was switched on [s] (0, Ts, 2 Ts, ...)
                         y = measured air gap [m], u = coil voltage [V]
                         The twin calls it at 10 kHz (Ts = 1e-4 s): design for that Ts.
+                        Optional: a handle u = g(t, y, r) is also given the set-point r = 'refGap' [m].
     student_ID:         Student ID (same variation as Maglev_Dynamics).
 
 Options:
@@ -169,6 +170,8 @@ Outputs:
     out     : the full Simulink output (true gap, coil current, temperature, ...).
 
 The controller is switched on at t = 0 while the start-up piston still holds the ball; the piston drops away at t = 0.6 s and the ball must then levitate on your controller alone. If the ball is lost, the driver switches off and a warning tells you when.
+
+To run the twin from Simulink with its control panel instead (set-point knob, Start levitation, Finish & catch), hand your controller over first with `twin_controller_call('set', {Controller, 1e-4})`, then open `digital_twin/maglev_digital_twin.slx` and press Run. A controller with the third input r follows the knob.
 
 Author: Hieu Le (EGH445 Modern Control), based on the MSD_RealDynamic example by Guilherme Froes Silva (QUT).
 
