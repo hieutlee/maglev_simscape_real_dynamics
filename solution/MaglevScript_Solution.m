@@ -279,10 +279,9 @@ wt = gt.Time > gt.Time(end) - 2.5;
 fprintf('  true gap with notch: %.1f um rms (the ball itself)\n', 1e6*std(y_true(wt)));
 
 %% Run Button in Simulink (optional, for demonstrations)
-% Twin_Simulator hands the controller to the twin only for its own run. To
-% press Run in Simulink instead, hand it over once more:
-twin_controller_call('set', {Controller, Ts});
-% then open digital_twin/maglev_digital_twin.slx, press Run, and press Start
-% levitation on the control panel. This Controller takes the set-point as a
-% third input, so the knob moves the ball (2 to 9.5 mm), before and during
-% levitation; Finish & catch ends the run.
+% The twin keeps the last controller Twin_Simulator ran (the LQI with the
+% notch above). This opens the model: press Run, then Start levitation on
+% the control panel. This Controller takes the set-point as a third input,
+% so the knob moves the ball (2 to 9.5 mm), before and during levitation;
+% Finish & catch ends the run.
+open_system('maglev_digital_twin');

@@ -45,10 +45,11 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
 %   holds the ball at 'refGap'; the piston drops away at t = 0.6 s and the
 %   ball must then levitate on your controller alone.
 %
-%   Pressing Run in Simulink instead: hand your controller to the twin first,
-%       twin_controller_call('set', {Controller, 1e-4});
-%   then press Run and Start levitation on the control panel. A handle with a
-%   third input follows the set-point knob.
+%   Pressing Run in Simulink: the twin keeps the last controller run here, so
+%   after Twin_Simulator you can open digital_twin/maglev_digital_twin.slx,
+%   press Run, and press Start levitation on the control panel. A handle with
+%   a third input follows the set-point knob. To hand over a controller
+%   without running Twin_Simulator: twin_controller_call('set', {Controller, 1e-4}).
 
     if nargin < 2 || isempty(student_ID), student_ID = 0; end
     switch class(control_law_handle)
@@ -91,9 +92,9 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
     end
     clear u0
 
-    % --- Hand the control law to the twin and run it
+    % --- Hand the control law to the twin and run it. The twin keeps it after
+    % the run, so pressing Run in Simulink afterwards uses the same controller.
     twin_controller_call('set', {control_law_handle, Ts});
-    cleanupH = onCleanup(@() twin_controller_call('clear'));
     mdl = o.model;
     % Simulink build files (slprj, .slxc) go to a temporary folder, not into
     % your working folder

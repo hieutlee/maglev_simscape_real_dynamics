@@ -29,13 +29,10 @@ calls your `Controller(t, y)` every 100 µs, exactly as the NUCLEO-G474RE would.
 ## Pressing Run in Simulink (optional)
 
 You can also run the twin from Simulink with its control panel (set-point
-knob, Start levitation, Finish & catch, hardware stop). Hand your controller
-to the twin first, then open `maglev_digital_twin.slx`, press **Run**, and
-press **Start levitation**:
-
-```matlab
-twin_controller_call('set', {Controller, 1e-4});
-```
+knob, Start levitation, Finish & catch, hardware stop). The twin keeps the
+last controller you ran with `Twin_Simulator`: open `maglev_digital_twin.slx`,
+press **Run**, and press **Start levitation**. (To hand over a controller
+without running `Twin_Simulator`: `twin_controller_call('set', {Controller, 1e-4})`.)
 
 Your `Controller(t, y)` holds its own set-point. If it takes a third input,
 `Controller(t, y, r)`, it is also given the knob's set-point r [m] and can

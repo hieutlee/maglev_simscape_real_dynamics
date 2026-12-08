@@ -6,7 +6,7 @@ function maglev_init(varargin)
 %   Workspace variables created:
 %     P        raw parameter struct (params/maglev_params.m)
 %     CP       contact-model constants        OP  optical sensor constants
-%     CTRL     board constants (maglev_board_constants)   CTRL_SEL  always 1
+%     CTRL     board constants (maglev_board_constants)
 %     EXP      experiment timeline (reference, support, stop, tap)
 
 P = maglev_params();
@@ -50,7 +50,6 @@ OP.wTIA = 2*pi*O.fTIA; OP.wAA = 2*pi*O.fAA; OP.vnoise = O.vnoise;
 
 % ---------------- controller board (the control law comes from Twin_Simulator)
 CTRL = maglev_board_constants(P, OP);
-CTRL_SEL = 1;
 
 % ---------------- experiment timeline
 E = P.exp;
@@ -100,7 +99,7 @@ INIT.ball = [P.axisXY(1) + P.ball0_xy(1), P.axisXY(2) + P.ball0_xy(2), P.zBall0]
 INIT.Tamb = P.Tamb;
 
 assignin('base','P',P); assignin('base','CP',CP); assignin('base','OP',OP);
-assignin('base','CTRL',CTRL); assignin('base','CTRL_SEL',CTRL_SEL);
+assignin('base','CTRL',CTRL);
 assignin('base','EXP',EXP); assignin('base','INIT',INIT);
 end
 

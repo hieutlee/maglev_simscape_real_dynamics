@@ -1,4 +1,4 @@
-function [duty, en, dbg] = maglev_controller(adc, refGap, t, sel, C) %#ok<INUSD,INUSL>
+function [duty, en, dbg] = maglev_controller(adc, refGap, t, C)
 %MAGLEV_CONTROLLER  The NUCLEO firmware around the student's control law.
 %   Called by the model's "Control algorithm" block every C.Ts (100 us):
 %     1. reads the optical sensor and converts it to the air gap y [m]
@@ -10,8 +10,8 @@ function [duty, en, dbg] = maglev_controller(adc, refGap, t, sel, C) %#ok<INUSD,
 %     3. limits u to the supply and converts it to a PWM duty for the H-bridge
 %     4. switches the driver off if the ball is lost (out of the sensor's
 %        range for 30 ms) or the coil overheats
-%   Without a control law the driver stays off. To press Run in Simulink
-%   with your own controller, first run twin_controller_call('set', {Controller, 1e-4}).
+%   Without a control law the driver stays off. Pressing Run in Simulink uses
+%   the last controller run with Twin_Simulator (see twin_controller_call).
 %#codegen
 coder.extrinsic('twin_controller_call');
 persistent mode tBad
