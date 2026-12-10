@@ -1,4 +1,4 @@
-%% SOLUTION - do not hand out to students
+%% SOLUTION - 
 % Worked solution of MaglevScript.m: LQR, then LQI (integral action) with a
 % Luenberger observer,
 % tested on System_Simulator (Tier 1) and Twin_Simulator (Tier 2).
