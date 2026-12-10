@@ -32,4 +32,11 @@ gu = gaps(use); gs = gu(ix);
 keep = [true diff(cs) > 1e-3];
 C.lutCounts = cs(keep); C.lutGap = gs(keep);
 C.gapLost = min(C.gapLost, gaps(iEnd) - 0.2e-3);   % 'ball lost' must be detectable
+% A ball that has fallen out of the slit leaves a clear window, which reads
+% almost like a ball touching the pole (the table would say gap = -0.5 mm).
+% Counts above the midpoint between 'ball at the pole' and 'clear window'
+% mean no ball in front of the sensor.
+Vclear = min(OP.Vsat, OP.Rf*(OP.Iph*OP.Tpc + OP.Iamb + OP.Idark));
+cnt0 = interp1(gaps, cnt, 0);
+C.cntNoBall = (cnt0 + Vclear/C.Vref*C.nmax)/2;
 end

@@ -107,6 +107,8 @@ function [T, Y, U, out] = Twin_Simulator(control_law_handle, student_ID, varargi
     % constant gap, no flick, no piston catch at the end
     maglev_init('student_ID', student_ID);
     EXP = evalin('base', 'EXP');
+    EXP0 = EXP;                                  % restored after the run, so pressing Run in
+    cleanupE = onCleanup(@() assignin('base', 'EXP', EXP0));   % Simulink gets the normal flick etc.
     EXP.Tsim = o.Tsim; EXP.tap.F = [0 0 0]; EXP.catchAtEnd = false;
     EXP.refGap(:) = o.refGap; EXP.sineAmp = 0;
     assignin('base', 'EXP', EXP);

@@ -2,7 +2,9 @@ function maglev_initfcn(mdl)
 %MAGLEV_INITFCN  Model InitFcn of maglev_digital_twin.
 %   * loads parameters if needed
 %   * Run button in Simulink  -> LIVE mode: the dashboard drives the run
-%     (set-point knob, stop toggle, flick and finish buttons), the run lasts
+%     (set-point knob or typed set-point, applied as steps, stop toggle,
+%     flick and finish buttons, flick strength, steady push and sensor
+%     noise), the run lasts
 %     up to EXP.TsimLive and ends with the piston catching the ball
 %   * Twin_Simulator (sets MAGLEV_VIEW_SET) -> SCRIPTED mode
 %   * places the ball (and the support piston) at the starting set-point
@@ -12,6 +14,7 @@ EXP = evalin('base', 'EXP'); INIT = evalin('base', 'INIT'); P = evalin('base', '
 if ~scripted
     EXP.interactive = true;
     EXP.catchAtEnd = true;
+    EXP.tap = P.exp.tap;               % standard flick (scaled by the panel's flick-strength knob)
     EXP.Tsim = EXP.TsimLive;
 end
 if EXP.interactive

@@ -39,6 +39,33 @@ Your `Controller(t, y)` holds its own set-point. If it takes a third input,
 follow the knob. Without a controller the driver stays off and the ball is
 not held.
 
+The panel has three groups of controls and a status column:
+
+| Control | What it does |
+|---|---|
+| **1 Choose the gap**: knob, or type a gap [mm] and press Enter | The set-point. Changes apply at once (a step), so you see your controller's step response. Typing gives one clean step; dragging the knob sends many small ones |
+| **2 Run**: Start levitation, Flick ball, Finish & catch, emergency stop | Run the experiment |
+| **3 Disturb the ball**: flick strength | Scales the Flick ball tap (a 10 ms push of 80 mN down and 20 mN sideways): 1 = standard (about 0.7 mm dip), up to 5. Strong taps lose the ball, as on the real rig |
+| Steady push [mN] | A constant extra force on the levitating ball, + = downwards, - = upwards (the ball weighs about 84 mN); integral action brings the ball back to the set-point |
+| Sensor noise | Scales the optical sensor's noise: 1 = as built, up to 5 |
+
+Status: air gap and coil current, and lamps for levitating, driver on, ball
+on the magnet (touching the pole face) and sensor lost the ball (it fell out
+of the sensor's view; after 30 ms the board switches the driver off).
+
+The magnet pulls the steel ball whichever way the current flows (force ~ i^2).
+A controller that drives the voltage negative to "pull less" reverses the
+current once it passes zero and pulls again: with the ball on the pole face it
+stays there. Negative voltage is useful to bring a positive current down
+quickly, but stop at zero current.
+
+These only affect Run in Simulink; `Twin_Simulator` always runs the twin as built.
+
+A big set-point step is hard on a controller designed around one gap. A
+controller linearised at 5 mm typically manages steps of about 3 mm
+(5 → 8 or 7 → 4 mm) but loses the ball on larger ones (8 → 3 or 3 → 9 mm);
+make those in smaller steps.
+
 ## The 3D window
 
 Every `Twin_Simulator` run opens the Multibody Explorer 3D window, so you can

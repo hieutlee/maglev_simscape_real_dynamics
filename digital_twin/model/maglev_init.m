@@ -88,7 +88,6 @@ SG.tMinRun = 0.8;                                % minimum levitation before a F
 SG.aMax = 2.0;                                   % piston acceleration limit [m/s^2] (< g/4: ball stays seated)
 SG.liftExtra = 1.0e-3;                           % max extra lift after touching, until the piston carries the ball [m]
 SG.Fcarry = 0.8*P.ball.m*P.g;                    % piston contact force that counts as 'carrying' [N]
-SG.spRate = 8e-3;                                % set-point slew limit [m/s] (smooth knob changes)
 SG.tHandover = 0.3;                              % controller off, ball settles on the piston [s]
 SG.mg = P.ball.m*P.g;                            % ball weight [N]
 SG.vLower = 0.04;                                % lowering speed with the ball in the cup [m/s]

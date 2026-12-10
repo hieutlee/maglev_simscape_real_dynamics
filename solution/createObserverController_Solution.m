@@ -24,7 +24,9 @@ function controller_handle = createObserverController_Solution(Ad, Bd, Cd, Dd, L
 %   u = Controller(t, y, r): the twin passes the set-point knob (pressing Run
 %   in Simulink) or 'refGap' (Twin_Simulator), and the controller then holds
 %   the ball at r instead of x_bar(1), with the same gains. Without r it
-%   regulates to x_bar(1) as before.
+%   regulates to x_bar(1) as before. When r changes, the observer estimate and
+%   the filter memory are moved to the new operating point (they hold
+%   deviations from it), so a set-point step gives a clean step response.
 %
 %   Returns a handle u = Controller(t, y) for System_Simulator and
 %   Twin_Simulator. The observer works on deviations from the equilibrium
@@ -32,7 +34,12 @@ function controller_handle = createObserverController_Solution(Ad, Bd, Cd, Dd, L
 %
 %       x_hat(k+1) = Ad x_hat(k) + Bd delta u(k) + L (delta y(k) - Cd x_hat(k) - Dd delta u(k))
 %
-%   u is limited to the +-23.5 V supply; the observer is fed the limited u,
+%   u is limited to the +-23.5 V supply, and to u >= 0 once the coil current
+%   reaches zero: the magnet only pulls (force ~ i^2), so a negative current
+%   would pull the ball up again instead of letting it go. The current is
+%   tracked with the coil's own first-order model (time constant from Ad,
+%   resistance from the equilibrium), which stays right even when the ball
+%   is far from the operating point. The observer is fed the limited u,
 %   and the integrator stops while u is limited (anti-windup). x_hat, q and
 %   the filter are reset when the handle is called with t = 0.
 
@@ -60,6 +67,10 @@ function controller_handle = createObserverController_Solution(Ad, Bd, Cd, Dd, L
     end
     e_old = [0 0];              % last two filter inputs  (delta y)
     f_old = [0 0];              % last two filter outputs (filtered delta y)
+    xu_prev = [];               % operating point used in the last sample
+    a_i = Ad(3,3);              % coil current: i(k+1) = a_i i(k) + (1 - a_i) u(k)/R
+    R_coil = u_bar/x_bar(3);    % coil resistance seen at the equilibrium [Ohm]
+    i_coil = 0;                 % coil current from that model [A]
 
     controller_handle = @updateAndControl;   % Return handle to nested function
 
@@ -69,11 +80,20 @@ function controller_handle = createObserverController_Solution(Ad, Bd, Cd, Dd, L
             q = 0;              % the integrator
             e_old = [0 0];      % and the filter
             f_old = [0 0];
+            xu_prev = [];
+            i_coil = 0;
         end
         % 0. Operating point: x_bar(1), or the set-point r if one is given
         if nargin >= 3 && ~isempty(equilibrium)
             xu = equilibrium(r);
             y_op = r; u_op = xu(4);
+            if ~isempty(xu_prev) && r ~= xu_prev(1)
+                dx = xu_prev(1:3) - xu(1:3);   % old minus new operating point
+                x_hat = x_hat + dx;            % same physical state, new reference
+                e_old = e_old + dx(1);         % filter memory: gap deviations
+                f_old = f_old + dx(1);
+            end
+            xu_prev = xu;
         else
             y_op = y_bar; u_op = u_bar;
         end
@@ -86,7 +106,9 @@ function controller_handle = createObserverController_Solution(Ad, Bd, Cd, Dd, L
 
         % 2. Control from the current estimate and integrator, limited to the supply
         u_free = u_op - Kd*x_hat - Ki*q;
-        u_new = min(max(u_free, -u_max), u_max);
+        if i_coil > 0.02, u_min = -u_max; else, u_min = 0; end  % never drive the current negative
+        u_new = min(max(u_free, u_min), u_max);
+        i_coil = a_i*i_coil + (1 - a_i)*u_new/R_coil;
         delta_u = u_new - u_op;            % what is really applied (for the observer)
 
         % 3. Integrator (anti-windup: hold it while the supply is saturated)

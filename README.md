@@ -52,7 +52,7 @@ The protected `.p` files are what you run; the `_org.m` files with the same name
 | Path | What |
 |---|---|
 | `solution/MaglevScript_Solution.m` | Working solution of the template: LQR, then LQI (integral action) with a Luenberger observer and a 100 Hz notch for the room-light flicker in the sensor, run on both tiers |
-| `solution/createObserverController_Solution.m` | The working controller handle used by the solution. Given the design model's equilibrium, it also takes a set-point, u = g(t, y, r), so it follows the knob when you press Run in Simulink (the solution script opens the model for that at the end) |
+| `solution/createObserverController_Solution.m` | The working controller handle used by the solution. Given the design model's equilibrium, it also takes a set-point, u = g(t, y, r), so it follows the knob when you press Run in Simulink (the solution script opens the model for that at the end). It handles set-point steps, and it never drives the coil current negative, so a ball knocked onto the pole face is let go again instead of held there |
 | `*_org.m` | Open-source versions of the protected `.p` files (they reveal the hidden plant and variations) |
 
 For a student release, remove `solution/` and every `*_org.m` file; keep the `.p` files.
@@ -171,7 +171,7 @@ Outputs:
 
 The controller is switched on at t = 0 while the start-up piston still holds the ball; the piston drops away at t = 0.6 s and the ball must then levitate on your controller alone. If the ball is lost, the driver switches off and a warning tells you when.
 
-To run the twin from Simulink with its control panel instead (set-point knob, Start levitation, Finish & catch), run your controller once with `Twin_Simulator` (the twin keeps it), then open `digital_twin/maglev_digital_twin.slx`, press Run, and press Start levitation. A controller with the third input r follows the knob.
+To run the twin from Simulink with its control panel instead (set-point knob, Start levitation, Finish & catch), run your controller once with `Twin_Simulator` (the twin keeps it), then open `digital_twin/maglev_digital_twin.slx`, press Run, and press Start levitation. A controller with the third input r follows the knob. Set-point changes are steps, and the panel can also change the flick strength, a steady push on the ball and the sensor noise while the ball levitates (see `digital_twin/README.md`).
 
 Author: Hieu Le (EGH445 Modern Control), based on the MSD_RealDynamic example by Guilherme Froes Silva (QUT).
 
